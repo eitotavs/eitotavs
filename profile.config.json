@@ -1,0 +1,59 @@
+{
+  "username": "eitotavs",
+  "display_name": "EitoTavs",
+  "masthead_right": "CORTE DE TERESINA",
+  "role": "Estudante de Eng. Civil · UFPI",
+  "banner_bio_lines": [
+    "Construindo sistemas, sites e ferramentas com",
+    "dados abertos — unindo engenharia e código",
+    "entre projetos acadêmicos e independentes."
+  ],
+  "city": "Teresina",
+  "base_label": "<b>Teresina, PI</b> · 05°05'S",
+  "coords": "05°05'S · 42°48'W",
+  "education_label": "<b>Engenharia Civil</b> · UFPI",
+  "focus_label": "teresinapedia.online",
+  "focus_url": "https://teresinapedia.online",
+  "status_label": "Construindo sistemas &amp; sites",
+  "headline": "Engenharia civil e software construídos com rigor",
+  "readme_intro": "Estudante de <b>Engenharia Civil</b> na <b>UFPI</b>, em Teresina. Entre sistemas privados da graduação e projetos independentes, desenvolvo plataformas web, ferramentas locais e aplicações baseadas em dados públicos abertos — com foco em clareza, utilidade real e acabamento limpo.",
+  "pinned_repos": [
+    "teresinapedia"
+  ],
+  "ignore_repos": [
+    "eitotavs"
+  ],
+  "include_forks": false,
+  "max_public_projects": 3,
+  "private_academic_item": {
+    "enabled": true,
+    "title": "Sistemas Acadêmicos · UFPI",
+    "meta": "repositórios privados · Python · Web",
+    "description": "Rotinas de cálculo, automações e sistemas internos desenvolvidos para demandas da graduação em Engenharia Civil."
+  },
+  "custom_repos": {
+    "teresinapedia": {
+      "display_title": "teresinapedia.online",
+      "primary_url": "https://teresinapedia.online",
+      "show_repo_link": true,
+      "meta_extra": ["Next.js", "Python"],
+      "description": "Atlas cívico independente e apartidário de Teresina (PI), cruzando os 123 bairros do Censo IBGE com ilhas de calor por satélite (Landsat 9), B-R-O Bró, monitoramento climático e dados do InfoDengue."
+    },
+    "antigravity-usage-monitor": {
+      "meta_extra": ["MCP Apps", "CSS"],
+      "description": "Plugin local-first nativo em MCP Apps com mapa de calor de atividade, gráficos diários e mensais de tokens, economia de cache e análise detalhada por modelo."
+    },
+    "Avaliador-de-carro-usado-brabissimo": {
+      "display_title": "Avaliador de Carro Usado",
+      "meta_override": "Agent Skill",
+      "description": "Skill de agente estruturada para análise técnica, pontos críticos e avaliação prática de veículos usados no mercado brasileiro."
+    }
+  },
+  "ecosystem_defaults": ["Next.js", "React", "Node.js", "IBGE", "Landsat 9", "MCP"],
+  "ticker_extra_tools": ["Next.js", "Node.js", "MCP"],
+  "ignore_languages": ["Batchfile", "Makefile", "Procfile", "Dockerfile"],
+  "contact_links": [
+    { "label": "Site", "url": "https://teresinapedia.online" },
+    { "label": "GitHub", "url": "https://github.com/eitotavs" }
+  ]
+}
