@@ -44,8 +44,13 @@
           <td align="right"><b>Engenharia Civil</b> · UFPI</td>
         </tr>
         <tr>
-          <td align="left"><img src="./assets/key-linguagens.svg" height="14" alt="LINGUAGENS" /></td>
-          <td align="right">TypeScript · JavaScript<br/>Python · CSS · Shell</td>
+          <td colspan="2" align="left">
+            <img src="./assets/key-linguagens.svg" height="14" alt="LINGUAGENS" /><br/><br/>
+            <picture>
+              <source media="(prefers-color-scheme: light)" srcset="./assets/langs-bar-light.svg" />
+              <img src="./assets/langs-bar-dark.svg" width="100%" alt="Linguagens" />
+            </picture>
+          </td>
         </tr>
         <tr>
           <td align="left"><img src="./assets/key-web.svg" height="14" alt="WEB & DADOS" /></td>

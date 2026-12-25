@@ -353,6 +353,120 @@ def build_hero_svg(cfg: dict, crest_b64: str, ticker_items: list[str], year: int
 '''
 
 
+LANG_COLORS = {
+    "TypeScript": "#3178c6",
+    "JavaScript": "#f1e05a",
+    "Python": "#3572A5",
+    "CSS": "#663399",
+    "HTML": "#e34c26",
+    "Shell": "#89e051",
+    "PowerShell": "#012456",
+    "Rust": "#dea584",
+    "Go": "#00ADD8",
+    "C": "#555555",
+    "C++": "#f34b7d",
+    "C#": "#178600",
+    "Java": "#b07219",
+    "SQL": "#e38c00",
+    "Vue": "#41b883",
+    "Svelte": "#ff3e00",
+    "PHP": "#4F5D95",
+    "Ruby": "#701516",
+    "Kotlin": "#A97BFF",
+    "Swift": "#F05138",
+    "Dart": "#00B4AB",
+    "Jupyter Notebook": "#DA5B0B",
+    "Batchfile": "#C1F12E",
+}
+
+ASSETS_DIR = ROOT / "assets"
+
+
+def format_pct_ptbr(pct: float) -> str:
+    return f"{pct:.1f}".replace(".", ",") + " %"
+
+
+def build_langs_bar_svg(lang_entries: list[tuple[str, int]], theme: str = "dark") -> str:
+    """Gera barra segmentada de linguagens no estilo nativo do GitHub (dark ou light)."""
+    is_dark = theme == "dark"
+    fg_main = "#e6edf3" if is_dark else "#1f2328"
+    fg_muted = "#848d97" if is_dark else "#656d76"
+    gap_bg = "#0d1117" if is_dark else "#ffffff"
+    track_bg = "#21262d" if is_dark else "#eaeef2"
+
+    total = sum(b for _, b in lang_entries) or 1
+    # Mostra no maximo 6 linguagens principais, agrupando o resto em "Outras" se passar
+    items = list(lang_entries[:6])
+    if len(lang_entries) > 6:
+        rest = sum(b for _, b in lang_entries[6:])
+        if rest > 0:
+            items.append(("Outras", rest))
+
+    width = 310
+    bar_y = 2
+    bar_h = 8
+    gap = 2.0
+    n = len(items)
+
+    # Calcula larguras proporcionais garantindo visibilidade minima para fatias muito pequenas
+    raw_widths = [(b / total) * width for _, b in items]
+    min_w = 5.0
+    adj_widths = [max(min_w, w) for w in raw_widths]
+    scale = width / sum(adj_widths)
+    widths = [w * scale for w in adj_widths]
+
+    rects = []
+    cur_x = 0.0
+    for idx, ((lang, _), seg_w) in enumerate(zip(items, widths)):
+        color = LANG_COLORS.get(lang, "#8b949e")
+        draw_w = seg_w - (gap if idx < n - 1 else 0.0)
+        if draw_w < 1.0:
+            draw_w = 1.0
+        rects.append(f'    <rect x="{cur_x:.2f}" y="{bar_y}" width="{draw_w:.2f}" height="{bar_h}" fill="{color}" />')
+        cur_x += seg_w
+
+    # Legenda em 2 colunas estilo GitHub nativo
+    legend_start_y = 27
+    row_h = 20
+    col_x = [0, 158]
+    legend_parts = []
+    for idx, (lang, nbytes) in enumerate(items):
+        col = idx % 2
+        row = idx // 2
+        lx = col_x[col]
+        ly = legend_start_y + row * row_h
+        color = LANG_COLORS.get(lang, "#8b949e")
+        pct_str = format_pct_ptbr((nbytes / total) * 100.0)
+        safe_lang = html.escape(lang)
+        legend_parts.append(
+            f'  <circle cx="{lx + 4}" cy="{ly - 4}" r="4" fill="{color}" />\n'
+            f'  <text x="{lx + 14}" y="{ly}" font-family="-apple-system, BlinkMacSystemFont, \'Segoe UI\', \'Noto Sans\', Helvetica, Arial, sans-serif" font-size="11.5">'
+            f'<tspan font-weight="600" fill="{fg_main}">{safe_lang}</tspan>'
+            f'<tspan fill="{fg_muted}" dx="5">{pct_str}</tspan>'
+            f'</text>'
+        )
+
+    rows = (len(items) + 1) // 2
+    height = legend_start_y + (rows - 1) * row_h + 7
+
+    rects_svg = "\n".join(rects)
+    legend_svg = "\n".join(legend_parts)
+
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" width="{width}" height="{height}" role="img" aria-label="Distribuição de linguagens">
+  <defs>
+    <clipPath id="barClip">
+      <rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="4" ry="4" />
+    </clipPath>
+  </defs>
+  <rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="4" ry="4" fill="{track_bg}" />
+  <g clip-path="url(#barClip)">
+{rects_svg}
+  </g>
+{legend_svg}
+</svg>
+'''
+
+
 def format_two_lines(items: list[str], split_at: int = 2) -> str:
     if len(items) <= split_at:
         return " · ".join(html.escape(x) for x in items)
@@ -463,8 +577,13 @@ def build_readme(cfg: dict, selected_repos: list[dict], top_langs: list[str], ec
           <td align="right">{cfg["education_label"]}</td>
         </tr>
         <tr>
-          <td align="left"><img src="./assets/key-linguagens.svg" height="14" alt="LINGUAGENS" /></td>
-          <td align="right">{langs_html}</td>
+          <td colspan="2" align="left">
+            <img src="./assets/key-linguagens.svg" height="14" alt="LINGUAGENS" /><br/><br/>
+            <picture>
+              <source media="(prefers-color-scheme: light)" srcset="./assets/langs-bar-light.svg" />
+              <img src="./assets/langs-bar-dark.svg" width="100%" alt="Linguagens" />
+            </picture>
+          </td>
         </tr>
         <tr>
           <td align="left"><img src="./assets/key-web.svg" height="14" alt="WEB & DADOS" /></td>
@@ -550,9 +669,15 @@ def main() -> int:
             if mapped and mapped not in detected_tools:
                 detected_tools.append(mapped)
 
-    top_langs = [k for k, _ in sorted(lang_totals.items(), key=lambda kv: kv[1], reverse=True)]
-    if not top_langs:
-        top_langs = ["TypeScript", "JavaScript", "Python", "CSS", "Shell"]
+    lang_entries = sorted(lang_totals.items(), key=lambda kv: kv[1], reverse=True)
+    if not lang_entries:
+        lang_entries = [("TypeScript", 45), ("JavaScript", 33), ("Python", 10), ("CSS", 9), ("Shell", 3)]
+    top_langs = [k for k, _ in lang_entries]
+
+    # Gera SVGs da barra de linguagens (dark e light) estilo nativo do GitHub
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    (ASSETS_DIR / "langs-bar-dark.svg").write_text(build_langs_bar_svg(lang_entries, "dark"), encoding="utf-8")
+    (ASSETS_DIR / "langs-bar-light.svg").write_text(build_langs_bar_svg(lang_entries, "light"), encoding="utf-8")
 
     # Ecossistema: combina defaults do config + novos frameworks detectados em topics
     eco_tools = list(cfg.get("ecosystem_defaults", []))
