@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T01:16:38-03:00",
+  "generated_at": "2026-12-27T01:27:31-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
@@ -9,8 +9,8 @@
       "files_scanned": 185
     },
     "Codex": {
-      "sessions": 319,
-      "files_scanned": 359
+      "sessions": 321,
+      "files_scanned": 361
     },
     "Copilot": {
       "sessions": 1,
@@ -18,8 +18,8 @@
     }
   },
   "summary": {
-    "total_tokens": 1873691834,
-    "estimated_cost_usd": 1498.85,
+    "total_tokens": 1879601107,
+    "estimated_cost_usd": 1504.11,
     "models_count": 14,
     "raw_models_count": 19,
     "active_days": 51
@@ -27,33 +27,33 @@
   "models": [
     {
       "name": "gemini-4-neon",
-      "tokens": 570952563,
-      "input": 42548275,
-      "output": 4622875,
-      "cache": 523781413,
-      "cost_usd": 263.0958,
+      "tokens": 573697328,
+      "input": 42589473,
+      "output": 4634542,
+      "cache": 526473313,
+      "cost_usd": 264.1052,
       "sources": [
         "Antigravity"
       ]
     },
     {
       "name": "gpt-6.1-terra",
-      "tokens": 411095950,
-      "input": 13370798,
-      "output": 699163,
-      "cache": 397025989,
-      "cost_usd": 536.7011,
+      "tokens": 411729267,
+      "input": 13374104,
+      "output": 700505,
+      "cache": 397654658,
+      "cost_usd": 537.5086,
       "sources": [
         "Codex"
       ]
     },
     {
       "name": "gpt-6.2-sol",
-      "tokens": 271295003,
-      "input": 8769382,
-      "output": 962561,
-      "cache": 261563060,
-      "cost_usd": 358.5029,
+      "tokens": 273826194,
+      "input": 8890316,
+      "output": 977473,
+      "cache": 263958405,
+      "cost_usd": 361.9485,
       "sources": [
         "Codex"
       ]
@@ -394,8 +394,8 @@
       "cost_usd": 74.0168
     },
     "2026-12-27": {
-      "tokens": 5156534,
-      "cost_usd": 4.5238
+      "tokens": 11065807,
+      "cost_usd": 9.7863
     }
   }
 }
