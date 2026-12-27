@@ -83,5 +83,5 @@
 </table>
 
 <p align="right">
-  <sub>❖ DEV · <b>@eitotavs</b> · Teresina · 2026 ❖</sub>
+  <sub>❖ DEV · <b>@eitotavs</b> · Teresina · 2026 · Telemetria inspirada em <a href="https://github.com/LYJW131/lyjwpage">@LYJW131</a> ❖</sub>
 </p>

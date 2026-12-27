@@ -712,7 +712,7 @@ def build_readme(
 </table>
 
 <p align="right">
-  <sub>❖ DEV · <b>@{html.escape(cfg["username"])}</b> · {html.escape(cfg["city"])} · {year} ❖</sub>
+  <sub>❖ DEV · <b>@{html.escape(cfg["username"])}</b> · {html.escape(cfg["city"])} · {year} · Telemetria inspirada em <a href="https://github.com/LYJW131/lyjwpage">@LYJW131</a> ❖</sub>
 </p>
 '''
 
