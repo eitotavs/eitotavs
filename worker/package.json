@@ -1,0 +1,14 @@
+{
+  "name": "eitotavs-telemetry-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Worker para telemetria de IA em tempo real do perfil GitHub (@eitotavs)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

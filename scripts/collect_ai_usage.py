@@ -19,12 +19,15 @@ from __future__ import annotations
 import argparse
 import datetime
 import glob
+import hashlib
 import json
 import os
 import re
 import sqlite3
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -616,10 +619,144 @@ def resolve_gh_token() -> str | None:
     return None
 
 
+def load_cloudflare_env() -> dict[str, str]:
+    env_map: dict[str, str] = {}
+    env_file = ROOT / "scripts" / ".cloudflare.env"
+    if env_file.is_file():
+        for raw_line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            env_map[k.strip()] = v.strip().strip('"').strip("'")
+    for key in ("CLOUDFLARE_WORKER_URL", "CLOUDFLARE_INGEST_TOKEN"):
+        if os.environ.get(key):
+            env_map[key] = os.environ[key].strip()
+    return env_map
+
+
+def get_cached_commits(username: str, tz_offset: int, max_age_sec: int = 600) -> dict[str, int]:
+    cache_path = ROOT / "scripts" / ".gh_commits_cache.json"
+    now_ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
+    if cache_path.is_file():
+        try:
+            cached = json.loads(cache_path.read_text(encoding="utf-8"))
+            if now_ts - float(cached.get("fetched_at", 0)) < max_age_sec and isinstance(cached.get("daily"), dict):
+                return {str(k): int(v) for k, v in cached["daily"].items()}
+        except Exception:
+            pass
+
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import update_profile  # type: ignore
+
+    tok = resolve_gh_token()
+    if tok and not os.environ.get("GITHUB_TOKEN"):
+        os.environ["GITHUB_TOKEN"] = tok
+    daily = update_profile.fetch_commit_activity(username, tz_offset_hours=tz_offset)
+    try:
+        cache_path.write_text(
+            json.dumps({"fetched_at": now_ts, "daily": daily}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    except Exception:
+        pass
+    return daily
+
+
+def push_to_cloudflare(
+    payload: dict[str, Any],
+    cfg: dict[str, Any],
+    tz: datetime.timezone,
+    *,
+    force: bool = False,
+) -> tuple[bool, str]:
+    cf_env = load_cloudflare_env()
+    worker_url = (
+        cf_env.get("CLOUDFLARE_WORKER_URL")
+        or str(cfg.get("ai_telemetry", {}).get("live_base_url") or "")
+    ).strip().rstrip("/")
+    token = cf_env.get("CLOUDFLARE_INGEST_TOKEN", "").strip()
+    if not worker_url or not token:
+        return False, "CLOUDFLARE_WORKER_URL ou CLOUDFLARE_INGEST_TOKEN não configurados em scripts/.cloudflare.env"
+
+    username = str(cfg.get("username", "eitotavs"))
+    tel_cfg = cfg.get("ai_telemetry", {})
+    tz_offset = int(tel_cfg.get("timezone_offset_hours", payload.get("timezone_offset_hours", -3)))
+    commits_daily = get_cached_commits(username, tz_offset)
+
+    # Fingerprint determinístico (ignora generated_at para evitar escritas desnecessárias no KV)
+    today_key = datetime.datetime.now(tz).strftime("%Y-%m-%d")
+    fp_obj = {
+        "summary": payload.get("summary"),
+        "models": [(m["name"], m["tokens"], m["cost_usd"]) for m in payload.get("models", [])],
+        "today_tokens": payload.get("daily", {}).get(today_key, {}).get("tokens", 0),
+        "commits_7d": sorted(commits_daily.items())[-14:],
+    }
+    fp_hash = hashlib.sha256(json.dumps(fp_obj, sort_keys=True).encode("utf-8")).hexdigest()
+    hash_path = ROOT / "scripts" / ".last_cf_hash"
+    if not force and hash_path.is_file() and hash_path.read_text(encoding="utf-8").strip() == fp_hash:
+        return True, "sem mudanças (KV poupado)"
+
+    scripts_dir = str(ROOT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    from ai_telemetry_svg import build_ai_telemetry_svg  # type: ignore
+
+    max_vor = int(tel_cfg.get("max_voronoi_models", 7))
+    currency = str(tel_cfg.get("currency_symbol", "$"))
+    dark_svg, _ = build_ai_telemetry_svg(
+        payload, commits_daily, theme="dark", max_voronoi_models=max_vor, currency_symbol=currency
+    )
+    light_svg, _ = build_ai_telemetry_svg(
+        payload, commits_daily, theme="light", max_voronoi_models=max_vor, currency_symbol=currency
+    )
+
+    assets_dir = ROOT / "assets"
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    (assets_dir / "ai-telemetry-dark.svg").write_text(dark_svg, encoding="utf-8")
+    (assets_dir / "ai-telemetry-light.svg").write_text(light_svg, encoding="utf-8")
+
+    body = json.dumps(
+        {
+            "telemetry": payload,
+            "svg_dark": dark_svg,
+            "svg_light": light_svg,
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"{worker_url}/api/ingest",
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json; charset=utf-8",
+            "Authorization": f"Bearer {token}",
+            "User-Agent": "eitotavs-telemetry-collector/1.0",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8", errors="ignore") or "{}")
+            if resp.status == 200 and resp_data.get("ok"):
+                hash_path.write_text(fp_hash + "\n", encoding="utf-8")
+                return True, f"publicado na Cloudflare (etag={resp_data.get('etag')})"
+            return False, f"resposta inesperada ({resp.status}): {resp_data}"
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="ignore")[:300]
+        return False, f"HTTP {exc.code}: {err_body}"
+    except Exception as exc:
+        return False, f"falha de rede: {exc}"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Coleta telemetria local de tokens de IA para data/ai-usage.json")
     parser.add_argument("--sync", action="store_true", help="Também executa scripts/update_profile.py após coletar")
     parser.add_argument("--push", action="store_true", help="Coleta, atualiza perfil, faz commit e push para origin/main")
+    parser.add_argument("--cloudflare", action="store_true", help="Envia JSON + SVGs em tempo real para o Cloudflare Worker")
+    parser.add_argument("--force", action="store_true", help="Força envio mesmo sem alteração no hash local")
     args = parser.parse_args()
 
     cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.is_file() else {}
@@ -642,25 +779,41 @@ def main() -> int:
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    log_path = ROOT / "scripts" / ".sync.log"
+    log_path = ROOT / "scripts" / (".live.log" if args.cloudflare and not args.push else ".sync.log")
 
     def log(msg: str) -> None:
         print(msg)
-        if args.push:
+        if args.push or args.cloudflare:
             try:
                 ts = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
-                with log_path.open("a", encoding="utf-8") as lf:
-                    lf.write(f"[{ts}] {msg}\n")
+                lines = []
+                if log_path.is_file():
+                    lines = log_path.read_text(encoding="utf-8", errors="ignore").splitlines()[-199:]
+                lines.append(f"[{ts}] {msg}")
+                log_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             except Exception:
                 pass
 
     s = payload["summary"]
+    if args.cloudflare and not args.sync and not args.push:
+        ok, detail = push_to_cloudflare(payload, cfg, tz, force=args.force)
+        status_tag = "OK" if ok else "ERRO"
+        if not ok or "poupado" not in detail:
+            log(f"[cloudflare:{status_tag}] {s['total_tokens']:,} tok | ${s['estimated_cost_usd']:,.2f} -> {detail}")
+        else:
+            print(f"[cloudflare:OK] {detail}")
+        return 0 if ok else 1
+
     log(f"[collect_ai_usage] Gravado: {OUT_PATH}")
     log(
         f"  Total: {s['total_tokens']:,} tokens | Custo est.: ${s['estimated_cost_usd']:,.2f} | "
         f"Modelos: {s['models_count']} ({s['raw_models_count']} brutos) | Dias ativos: {s['active_days']}"
     )
     log(f"  Fontes ativas: {payload['sources']}")
+
+    if args.cloudflare:
+        ok, detail = push_to_cloudflare(payload, cfg, tz, force=args.force)
+        log(f"[cloudflare:{'OK' if ok else 'ERRO'}] {detail}")
 
     if args.push:
         # Mantem a branch sincronizada com commits do GitHub Actions antes de gerar/commitar

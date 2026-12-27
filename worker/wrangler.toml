@@ -1,0 +1,10 @@
+name = "eitotavs-telemetry"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Cloudflare KV (plano gratuito: 100.000 leituras/dia, 1.000 escritas/dia)
+# O id será preenchido automaticamente ao rodar `npx wrangler kv namespace create TELEMETRY_KV`
+[[kv_namespaces]]
+binding = "TELEMETRY_KV"
+id = "e2b5a18e7b384ef49c3ee191172e7e0d"

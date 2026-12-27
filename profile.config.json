@@ -57,7 +57,8 @@
     "timezone": "America/Fortaleza",
     "timezone_offset_hours": -3,
     "max_voronoi_models": 7,
-    "currency_symbol": "$"
+    "currency_symbol": "$",
+    "live_base_url": "https://eitotavs-telemetry.eitotavs-telemetry-worker.workers.dev"
   },
   "contact_links": [
     { "label": "Site", "url": "https://teresinapedia.online" },

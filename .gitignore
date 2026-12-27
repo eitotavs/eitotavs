@@ -2,5 +2,10 @@ __pycache__/
 *.pyc
 .DS_Store
 scripts/.sync.log
-
-
+scripts/.live.log
+scripts/.cloudflare.env
+scripts/.last_cf_hash
+scripts/.gh_commits_cache.json
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

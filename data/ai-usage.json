@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T02:15:01-03:00",
+  "generated_at": "2026-12-27T02:42:11-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
@@ -9,8 +9,8 @@
       "files_scanned": 186
     },
     "Codex": {
-      "sessions": 324,
-      "files_scanned": 364
+      "sessions": 331,
+      "files_scanned": 371
     },
     "Copilot": {
       "sessions": 1,
@@ -18,8 +18,8 @@
     }
   },
   "summary": {
-    "total_tokens": 1905370923,
-    "estimated_cost_usd": 578.69,
+    "total_tokens": 1932751261,
+    "estimated_cost_usd": 587.95,
     "models_count": 14,
     "raw_models_count": 19,
     "active_days": 51
@@ -27,11 +27,11 @@
   "models": [
     {
       "name": "gemini-4-neon",
-      "tokens": 578806964,
-      "input": 42756115,
-      "output": 4665113,
-      "cache": 531385736,
-      "cost_usd": 277.9529,
+      "tokens": 582221945,
+      "input": 42836662,
+      "output": 4692802,
+      "cache": 534692481,
+      "cost_usd": 279.1059,
       "sources": [
         "Antigravity"
       ]
@@ -71,11 +71,11 @@
     },
     {
       "name": "gpt-6.3-astra",
-      "tokens": 90353325,
-      "input": 1516917,
-      "output": 266094,
-      "cache": 88570314,
-      "cost_usd": 58.2072,
+      "tokens": 105220731,
+      "input": 1563885,
+      "output": 278373,
+      "cache": 103378473,
+      "cost_usd": 64.9974,
       "sources": [
         "Codex"
       ]
@@ -116,11 +116,11 @@
     },
     {
       "name": "codex-auto-review",
-      "tokens": 41047032,
-      "input": 4847154,
-      "output": 98165,
-      "cache": 36101713,
-      "cost_usd": 14.2861,
+      "tokens": 50144983,
+      "input": 5037162,
+      "output": 102185,
+      "cache": 45005636,
+      "cost_usd": 15.5967,
       "sources": [
         "Codex"
       ]
@@ -394,8 +394,8 @@
       "cost_usd": 70.7723
     },
     "2026-12-27": {
-      "tokens": 36835623,
-      "cost_usd": 15.1208
+      "tokens": 64215961,
+      "cost_usd": 24.3745
     }
   }
 }

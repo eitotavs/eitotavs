@@ -640,7 +640,24 @@ def build_readme(
 
     telemetry_block = ""
     if has_ai_telemetry:
-        telemetry_block = '''<img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
+        live_base = str(cfg.get("ai_telemetry", {}).get("live_base_url") or "").strip().rstrip("/")
+        if live_base:
+            light_src = html.escape(f"{live_base}/svg/ai-telemetry-light.svg")
+            dark_src = html.escape(f"{live_base}/svg/ai-telemetry-dark.svg")
+            telemetry_block = f'''<img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
+<br/><br/>
+<a href="{html.escape(live_base)}">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="{light_src}" />
+    <img src="{dark_src}" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
+  </picture>
+</a>
+
+<br/>
+
+'''
+        else:
+            telemetry_block = '''<img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
 <br/><br/>
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />

@@ -8,10 +8,12 @@
 
 <img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
 <br/><br/>
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
-  <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
-</picture>
+<a href="https://eitotavs-telemetry.eitotavs-telemetry-worker.workers.dev">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://eitotavs-telemetry.eitotavs-telemetry-worker.workers.dev/svg/ai-telemetry-light.svg" />
+    <img src="https://eitotavs-telemetry.eitotavs-telemetry-worker.workers.dev/svg/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
+  </picture>
+</a>
 
 <br/>
 
