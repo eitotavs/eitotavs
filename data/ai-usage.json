@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T01:27:31-03:00",
+  "generated_at": "2026-12-27T02:15:01-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
     "Antigravity": {
-      "sessions": 184,
-      "files_scanned": 185
+      "sessions": 185,
+      "files_scanned": 186
     },
     "Codex": {
-      "sessions": 321,
-      "files_scanned": 361
+      "sessions": 324,
+      "files_scanned": 364
     },
     "Copilot": {
       "sessions": 1,
@@ -18,8 +18,8 @@
     }
   },
   "summary": {
-    "total_tokens": 1879601107,
-    "estimated_cost_usd": 1504.11,
+    "total_tokens": 1905370923,
+    "estimated_cost_usd": 578.69,
     "models_count": 14,
     "raw_models_count": 19,
     "active_days": 51
@@ -27,11 +27,11 @@
   "models": [
     {
       "name": "gemini-4-neon",
-      "tokens": 573697328,
-      "input": 42589473,
-      "output": 4634542,
-      "cache": 526473313,
-      "cost_usd": 264.1052,
+      "tokens": 578806964,
+      "input": 42756115,
+      "output": 4665113,
+      "cache": 531385736,
+      "cost_usd": 277.9529,
       "sources": [
         "Antigravity"
       ]
@@ -42,18 +42,18 @@
       "input": 13374104,
       "output": 700505,
       "cache": 397654658,
-      "cost_usd": 537.5086,
+      "cost_usd": 36.7594,
       "sources": [
         "Codex"
       ]
     },
     {
       "name": "gpt-6.2-sol",
-      "tokens": 273826194,
-      "input": 8890316,
-      "output": 977473,
-      "cache": 263958405,
-      "cost_usd": 361.9485,
+      "tokens": 274778947,
+      "input": 8906652,
+      "output": 979697,
+      "cache": 264892598,
+      "cost_usd": 54.0995,
       "sources": [
         "Codex"
       ]
@@ -64,9 +64,20 @@
       "input": 24177122,
       "output": 2141994,
       "cache": 217776761,
-      "cost_usd": 26.1568,
+      "cost_usd": 68.6639,
       "sources": [
         "Antigravity"
+      ]
+    },
+    {
+      "name": "gpt-6.3-astra",
+      "tokens": 90353325,
+      "input": 1516917,
+      "output": 266094,
+      "cache": 88570314,
+      "cost_usd": 58.2072,
+      "sources": [
+        "Codex"
       ]
     },
     {
@@ -75,18 +86,18 @@
       "input": 3042064,
       "output": 128857,
       "cache": 85585536,
-      "cost_usd": 115.8756,
+      "cost_usd": 15.9313,
       "sources": [
         "Codex"
       ]
     },
     {
       "name": "gemini-4-hydrogen",
-      "tokens": 75672564,
-      "input": 7807283,
-      "output": 833521,
-      "cache": 67031760,
-      "cost_usd": 8.3698,
+      "tokens": 76245033,
+      "input": 7901183,
+      "output": 844248,
+      "cache": 67499602,
+      "cost_usd": 23.2461,
       "sources": [
         "Antigravity"
       ]
@@ -97,30 +108,19 @@
       "input": 6181545,
       "output": 318753,
       "cache": 67731991,
-      "cost_usd": 7.3169,
+      "cost_usd": 1.4549,
       "sources": [
         "Codex",
         "Copilot"
       ]
     },
     {
-      "name": "gpt-6.3-astra",
-      "tokens": 73245695,
-      "input": 1386100,
-      "output": 244326,
-      "cache": 71615269,
-      "cost_usd": 95.4276,
-      "sources": [
-        "Codex"
-      ]
-    },
-    {
       "name": "codex-auto-review",
-      "tokens": 39235543,
-      "input": 4745272,
-      "output": 95955,
-      "cache": 34394316,
-      "cost_usd": 55.8156,
+      "tokens": 41047032,
+      "input": 4847154,
+      "output": 98165,
+      "cache": 36101713,
+      "cost_usd": 14.2861,
       "sources": [
         "Codex"
       ]
@@ -131,18 +131,18 @@
       "input": 862108,
       "output": 101151,
       "cache": 12847488,
-      "cost_usd": 19.2261,
+      "cost_usd": 16.0819,
       "sources": [
         "Codex"
       ]
     },
     {
       "name": "unknown",
-      "tokens": 9244510,
-      "input": 5233497,
-      "output": 135141,
-      "cache": 3875872,
-      "cost_usd": 9.1045,
+      "tokens": 9460349,
+      "input": 5236106,
+      "output": 139550,
+      "cache": 4084693,
+      "cost_usd": 9.2071,
       "sources": [
         "Antigravity"
       ]
@@ -153,7 +153,7 @@
       "input": 288362,
       "output": 33373,
       "cache": 1304510,
-      "cost_usd": 2.0368,
+      "cost_usd": 2.0818,
       "sources": [
         "Antigravity"
       ]
@@ -164,7 +164,7 @@
       "input": 30804,
       "output": 1242,
       "cache": 140908,
-      "cost_usd": 0.1533,
+      "cost_usd": 0.0881,
       "sources": [
         "Antigravity"
       ]
@@ -175,7 +175,7 @@
       "input": 41077,
       "output": 1263,
       "cache": 123520,
-      "cost_usd": 0.2697,
+      "cost_usd": 0.4285,
       "sources": [
         "Codex"
       ]
@@ -186,7 +186,7 @@
       "input": 44677,
       "output": 807,
       "cache": 44093,
-      "cost_usd": 0.7968,
+      "cost_usd": 0.2037,
       "sources": [
         "Antigravity"
       ]
@@ -195,207 +195,207 @@
   "daily": {
     "2026-10-07": {
       "tokens": 34656,
-      "cost_usd": 0.0028
+      "cost_usd": 0.0004
     },
     "2026-10-23": {
       "tokens": 648761,
-      "cost_usd": 0.0653
+      "cost_usd": 0.0132
     },
     "2026-10-31": {
       "tokens": 5285216,
-      "cost_usd": 0.4641
+      "cost_usd": 0.0808
     },
     "2026-11-01": {
       "tokens": 2212884,
-      "cost_usd": 0.197
+      "cost_usd": 0.0348
     },
     "2026-11-02": {
       "tokens": 233894,
-      "cost_usd": 0.0462
+      "cost_usd": 0.014
     },
     "2026-11-03": {
       "tokens": 1282935,
-      "cost_usd": 0.1934
+      "cost_usd": 0.052
     },
     "2026-11-05": {
       "tokens": 4901336,
-      "cost_usd": 0.4813
+      "cost_usd": 0.0959
     },
     "2026-11-06": {
       "tokens": 5794441,
-      "cost_usd": 2.0299
+      "cost_usd": 0.9646
     },
     "2026-11-07": {
       "tokens": 80877,
-      "cost_usd": 0.0124
+      "cost_usd": 0.0034
     },
     "2026-11-09": {
       "tokens": 4876337,
-      "cost_usd": 0.616
+      "cost_usd": 0.1498
     },
     "2026-11-10": {
       "tokens": 8744870,
-      "cost_usd": 5.5182
+      "cost_usd": 0.931
     },
     "2026-11-11": {
       "tokens": 2712893,
-      "cost_usd": 3.7443
+      "cost_usd": 0.7492
     },
     "2026-11-12": {
       "tokens": 2988395,
-      "cost_usd": 4.0577
+      "cost_usd": 0.5313
     },
     "2026-11-14": {
       "tokens": 8944817,
-      "cost_usd": 12.1605
+      "cost_usd": 1.5118
     },
     "2026-11-15": {
       "tokens": 34273067,
-      "cost_usd": 43.7169
+      "cost_usd": 5.464
     },
     "2026-11-17": {
       "tokens": 44071217,
-      "cost_usd": 58.633
+      "cost_usd": 8.3934
     },
     "2026-11-18": {
       "tokens": 98365215,
-      "cost_usd": 133.8932
+      "cost_usd": 30.781
     },
     "2026-11-19": {
       "tokens": 43458614,
-      "cost_usd": 57.1101
+      "cost_usd": 7.6253
     },
     "2026-11-21": {
       "tokens": 22122509,
-      "cost_usd": 29.5972
+      "cost_usd": 4.0887
     },
     "2026-11-22": {
       "tokens": 57828763,
-      "cost_usd": 75.1492
+      "cost_usd": 8.9273
     },
     "2026-11-23": {
       "tokens": 20761967,
-      "cost_usd": 26.854
+      "cost_usd": 1.8455
     },
     "2026-11-24": {
       "tokens": 55739196,
-      "cost_usd": 68.7999
+      "cost_usd": 7.3131
     },
     "2026-11-25": {
       "tokens": 74056853,
-      "cost_usd": 84.2145
+      "cost_usd": 5.4025
     },
     "2026-11-26": {
       "tokens": 25221680,
-      "cost_usd": 32.8395
+      "cost_usd": 2.5601
     },
     "2026-11-28": {
       "tokens": 15842866,
-      "cost_usd": 20.2428
+      "cost_usd": 5.3737
     },
     "2026-11-30": {
       "tokens": 35625751,
-      "cost_usd": 45.111
+      "cost_usd": 3.5026
     },
     "2026-12-01": {
       "tokens": 22035510,
-      "cost_usd": 26.4131
+      "cost_usd": 6.3077
     },
     "2026-12-02": {
       "tokens": 24454914,
-      "cost_usd": 20.4571
+      "cost_usd": 14.123
     },
     "2026-12-03": {
       "tokens": 418103,
-      "cost_usd": 0.2953
+      "cost_usd": 0.5157
     },
     "2026-12-04": {
       "tokens": 16787386,
-      "cost_usd": 5.4144
+      "cost_usd": 9.3526
     },
     "2026-12-05": {
       "tokens": 105674011,
-      "cost_usd": 43.8743
+      "cost_usd": 41.1914
     },
     "2026-12-06": {
       "tokens": 30352712,
-      "cost_usd": 13.3905
+      "cost_usd": 13.2741
     },
     "2026-12-07": {
       "tokens": 14813097,
-      "cost_usd": 8.5685
+      "cost_usd": 8.8425
     },
     "2026-12-09": {
       "tokens": 39753281,
-      "cost_usd": 50.7338
+      "cost_usd": 8.1824
     },
     "2026-12-10": {
       "tokens": 1279039,
-      "cost_usd": 1.0857
+      "cost_usd": 1.9558
     },
     "2026-12-11": {
       "tokens": 39639627,
-      "cost_usd": 17.6928
+      "cost_usd": 22.4101
     },
     "2026-12-12": {
       "tokens": 30332771,
-      "cost_usd": 12.7811
+      "cost_usd": 13.881
     },
     "2026-12-13": {
       "tokens": 105175547,
-      "cost_usd": 48.3036
+      "cost_usd": 47.998
     },
     "2026-12-14": {
       "tokens": 36362927,
-      "cost_usd": 17.2991
+      "cost_usd": 19.9102
     },
     "2026-12-15": {
       "tokens": 35068916,
-      "cost_usd": 15.904
+      "cost_usd": 20.8621
     },
     "2026-12-16": {
       "tokens": 26959842,
-      "cost_usd": 3.7879
+      "cost_usd": 1.5874
     },
     "2026-12-17": {
       "tokens": 65711251,
-      "cost_usd": 77.3054
+      "cost_usd": 10.3102
     },
     "2026-12-18": {
       "tokens": 27273687,
-      "cost_usd": 6.7453
+      "cost_usd": 6.8342
     },
     "2026-12-19": {
       "tokens": 140472504,
-      "cost_usd": 162.9591
+      "cost_usd": 35.3729
     },
     "2026-12-20": {
       "tokens": 40925987,
-      "cost_usd": 24.8496
+      "cost_usd": 10.7489
     },
     "2026-12-21": {
       "tokens": 103290425,
-      "cost_usd": 56.2653
+      "cost_usd": 34.7119
     },
     "2026-12-22": {
       "tokens": 106362486,
-      "cost_usd": 36.8228
+      "cost_usd": 33.756
     },
     "2026-12-23": {
       "tokens": 24751123,
-      "cost_usd": 20.5416
+      "cost_usd": 13.8589
     },
     "2026-12-24": {
       "tokens": 66660885,
-      "cost_usd": 43.0682
+      "cost_usd": 20.4028
     },
     "2026-12-25": {
       "tokens": 187869259,
-      "cost_usd": 74.0168
+      "cost_usd": 70.7723
     },
     "2026-12-27": {
-      "tokens": 11065807,
-      "cost_usd": 9.7863
+      "tokens": 36835623,
+      "cost_usd": 15.1208
     }
   }
 }

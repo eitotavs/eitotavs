@@ -43,16 +43,27 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "profile.config.json"
 OUT_PATH = ROOT / "data" / "ai-usage.json"
 
-# Tabela de referência USD por 1M tokens (alinhada ao antigravity-usage-monitor/ui-src/pricing.js)
+# Tabela oficial de referência USD por 1M tokens (2026 — input / cache read / output)
 PRICING_RULES: list[tuple[re.Pattern[str], dict[str, float]]] = [
-    (re.compile(r"\b(flash|lite|mini|haiku|hydrogen|helium|luna)\b", re.I), {"input": 0.30, "cache": 0.075, "output": 1.20}),
-    (re.compile(r"\bopus\b", re.I), {"input": 15.0, "cache": 1.50, "output": 75.0}),
-    (re.compile(r"\bsonnet\b", re.I), {"input": 3.00, "cache": 0.30, "output": 15.0}),
-    (re.compile(r"\bcarbon\b", re.I), {"input": 2.50, "cache": 0.625, "output": 15.0}),
-    (re.compile(r"gemini.*(pro|neon|ultra)", re.I), {"input": 1.25, "cache": 0.3125, "output": 10.0}),
-    (re.compile(r"\b(gpt|o1|o3|o4|codex)\b|gpt-", re.I), {"input": 2.50, "cache": 1.25, "output": 10.0}),
+    # OpenAI GPT-6 / Codex (95% desconto em cache read nos modelos 6.x)
+    (re.compile(r"\bluna\b", re.I), {"input": 0.10, "cache": 0.01, "output": 0.50}),
+    (re.compile(r"\bterra\b", re.I), {"input": 1.00, "cache": 0.05, "output": 5.00}),
+    (re.compile(r"\b(sol|codex-auto-review)\b", re.I), {"input": 2.00, "cache": 0.10, "output": 10.0}),
+    (re.compile(r"\bastra\b", re.I), {"input": 8.00, "cache": 0.40, "output": 40.0}),
+    # Google Gemini 4 (95% desconto em implicit cache read)
+    (re.compile(r"\b(hydrogen|helium)\b", re.I), {"input": 1.50, "cache": 0.075, "output": 7.50}),
+    (re.compile(r"\bneon\b", re.I), {"input": 3.00, "cache": 0.15, "output": 15.0}),
+    (re.compile(r"\bcarbon\b", re.I), {"input": 4.00, "cache": 0.20, "output": 20.0}),
+    # Anthropic Claude 5.5 (95% desconto em cache read)
+    (re.compile(r"\bopus\b", re.I), {"input": 4.00, "cache": 0.20, "output": 20.0}),
+    (re.compile(r"\bsonnet\b", re.I), {"input": 2.00, "cache": 0.10, "output": 10.0}),
+    # Fallbacks genéricos (modelos leves, Flash, Pro/Ultra, GPT/o-series legados)
+    (re.compile(r"\b(flash-lite|lite|mini|haiku|nano)\b", re.I), {"input": 0.30, "cache": 0.03, "output": 1.20}),
+    (re.compile(r"\bflash\b", re.I), {"input": 0.75, "cache": 0.075, "output": 3.75}),
+    (re.compile(r"gemini.*(pro|ultra)", re.I), {"input": 2.00, "cache": 0.20, "output": 10.0}),
+    (re.compile(r"\b(gpt|o1|o3|o4|codex)\b|gpt-", re.I), {"input": 2.00, "cache": 0.10, "output": 10.0}),
 ]
-DEFAULT_RATE = {"input": 1.25, "cache": 0.3125, "output": 10.0}
+DEFAULT_RATE = {"input": 1.50, "cache": 0.075, "output": 7.50}
 
 EFFORT_SUFFIX_RE = re.compile(r"-(?:tiered-)?(?:xhigh|high|medium|low)$", re.I)
 
