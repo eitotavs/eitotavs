@@ -19,7 +19,10 @@ $Action = New-ScheduledTaskAction `
     -Argument "`"$ScriptPath`" --push" `
     -WorkingDirectory $RepoRoot
 
-$Trigger = New-ScheduledTaskTrigger -Daily -At "23:30"
+$Triggers = @(
+    (New-ScheduledTaskTrigger -Daily -At "12:00"),
+    (New-ScheduledTaskTrigger -Daily -At "23:30")
+)
 $Settings = New-ScheduledTaskSettingsSet `
     -StartWhenAvailable `
     -AllowStartIfOnBatteries `
@@ -29,10 +32,10 @@ $Settings = New-ScheduledTaskSettingsSet `
 Register-ScheduledTask `
     -TaskName $TaskName `
     -Action $Action `
-    -Trigger $Trigger `
+    -Trigger $Triggers `
     -Settings $Settings `
-    -Description "Sincroniza totais agregados de tokens de IA para o perfil GitHub @eitotavs." `
+    -Description "Sincroniza totais agregados de tokens de IA para o perfil GitHub @eitotavs (2x/dia)." `
     -Force | Out-Null
 
-Write-Host "Tarefa agendada '$TaskName' instalada com sucesso (diária às 23:30)."
+Write-Host "Tarefa agendada '$TaskName' instalada com sucesso (diária às 12:00 e 23:30)."
 Write-Host "Para testar agora: Start-ScheduledTask -TaskName '$TaskName'"

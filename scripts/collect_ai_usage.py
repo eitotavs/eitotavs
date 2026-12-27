@@ -576,12 +576,28 @@ def collect_cursor(agg: TelemetryAggregator) -> None:
     agg.record_source_files("Cursor", sessions, scanned)
 
 
+def _run_quiet(cmd: list[str], *, cwd: Path | None = None, env: dict[str, str] | None = None, timeout: int = 120) -> subprocess.CompletedProcess[str]:
+    kwargs: dict[str, Any] = {
+        "capture_output": True,
+        "text": True,
+        "timeout": timeout,
+        "check": False,
+    }
+    if cwd is not None:
+        kwargs["cwd"] = str(cwd)
+    if env is not None:
+        kwargs["env"] = env
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    return subprocess.run(cmd, **kwargs)
+
+
 def resolve_gh_token() -> str | None:
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if tok:
         return tok
     try:
-        res = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=10, check=False)
+        res = _run_quiet(["gh", "auth", "token"], timeout=10)
         if res.returncode == 0 and res.stdout.strip():
             return res.stdout.strip()
     except Exception:
@@ -615,21 +631,42 @@ def main() -> int:
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
+    log_path = ROOT / "scripts" / ".sync.log"
+
+    def log(msg: str) -> None:
+        print(msg)
+        if args.push:
+            try:
+                ts = datetime.datetime.now(tz).strftime("%Y-%m-%d %H:%M:%S")
+                with log_path.open("a", encoding="utf-8") as lf:
+                    lf.write(f"[{ts}] {msg}\n")
+            except Exception:
+                pass
+
     s = payload["summary"]
-    print(f"[collect_ai_usage] Gravado: {OUT_PATH}")
-    print(
+    log(f"[collect_ai_usage] Gravado: {OUT_PATH}")
+    log(
         f"  Total: {s['total_tokens']:,} tokens | Custo est.: ${s['estimated_cost_usd']:,.2f} | "
         f"Modelos: {s['models_count']} ({s['raw_models_count']} brutos) | Dias ativos: {s['active_days']}"
     )
-    print(f"  Fontes ativas: {payload['sources']}")
+    log(f"  Fontes ativas: {payload['sources']}")
+
+    if args.push:
+        # Mantem a branch sincronizada com commits do GitHub Actions antes de gerar/commitar
+        _run_quiet(["git", "fetch", "origin", "main"], cwd=ROOT, timeout=60)
+        _run_quiet(["git", "pull", "--rebase", "--autostash", "-X", "theirs", "origin", "main"], cwd=ROOT, timeout=60)
 
     if args.sync or args.push:
         env = os.environ.copy()
         tok = resolve_gh_token()
         if tok:
             env["GITHUB_TOKEN"] = tok
-        upd = subprocess.run([sys.executable, str(ROOT / "scripts" / "update_profile.py")], cwd=str(ROOT), env=env)
+        upd = _run_quiet([sys.executable, str(ROOT / "scripts" / "update_profile.py")], cwd=ROOT, env=env, timeout=120)
+        if upd.stdout:
+            for line in upd.stdout.strip().splitlines():
+                log(line)
         if upd.returncode != 0:
+            log(f"[ERRO] update_profile.py falhou ({upd.returncode}): {upd.stderr.strip()}")
             return upd.returncode
 
     if args.push:
@@ -643,14 +680,24 @@ def main() -> int:
             "assets/ai-telemetry-light.svg",
         ]
         existing = [f for f in tracked if (ROOT / f).is_file()]
-        subprocess.run(["git", "add", *existing], cwd=str(ROOT), check=True)
-        diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(ROOT))
+        _run_quiet(["git", "add", *existing], cwd=ROOT)
+        diff = _run_quiet(["git", "diff", "--cached", "--quiet"], cwd=ROOT)
         if diff.returncode == 0:
-            print("[collect_ai_usage] Sem mudanças para commitar.")
+            log("[collect_ai_usage] Sem mudanças para commitar.")
             return 0
-        subprocess.run(["git", "commit", "-m", "chore: atualizar telemetria de IA"], cwd=str(ROOT), check=True)
-        subprocess.run(["git", "push", "origin", "main"], cwd=str(ROOT), check=True)
-        print("[collect_ai_usage] Push concluído em origin/main.")
+        c = _run_quiet(["git", "commit", "-m", "chore: atualizar telemetria de IA"], cwd=ROOT)
+        if c.returncode != 0:
+            log(f"[ERRO] git commit falhou: {c.stderr.strip()}")
+            return c.returncode
+        p = _run_quiet(["git", "push", "origin", "main"], cwd=ROOT, timeout=60)
+        if p.returncode != 0:
+            # Retry unico caso o Action tenha feito push exatamente durante a execucao
+            _run_quiet(["git", "pull", "--rebase", "-X", "theirs", "origin", "main"], cwd=ROOT, timeout=60)
+            p = _run_quiet(["git", "push", "origin", "main"], cwd=ROOT, timeout=60)
+            if p.returncode != 0:
+                log(f"[ERRO] git push falhou: {p.stderr.strip()}")
+                return p.returncode
+        log("[collect_ai_usage] Push concluído em origin/main.")
 
     return 0
 
