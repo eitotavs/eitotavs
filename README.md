@@ -6,10 +6,19 @@
 
 <br/>
 
+<img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
+<br/><br/>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
+  <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
+</picture>
+
+<br/>
+
 <table>
   <tr>
     <td width="58%" valign="top">
-      <img src="./assets/kicker-projetos.svg" height="16" alt="I · ENGENHARIA & PROJETOS" />
+      <img src="./assets/kicker-projetos.svg" height="16" alt="II · ENGENHARIA & PROJETOS" />
       <h3>Engenharia civil e software construídos com rigor</h3>
       <p>
         Estudante de <b>Engenharia Civil</b> na <b>UFPI</b>, em Teresina. Entre sistemas privados da graduação e projetos independentes, desenvolvo plataformas web, ferramentas locais e aplicações baseadas em dados públicos abertos — com foco em clareza, utilidade real e acabamento limpo.
@@ -32,7 +41,7 @@
       </p>
     </td>
     <td width="42%" valign="top">
-      <img src="./assets/kicker-ficha.svg" height="16" alt="II · FICHA TÉCNICA" />
+      <img src="./assets/kicker-ficha.svg" height="16" alt="III · FICHA TÉCNICA" />
       <br/><br/>
       <table>
         <tr>
@@ -72,15 +81,6 @@
     </td>
   </tr>
 </table>
-
-<br/>
-
-<img src="./assets/kicker-telemetria.svg" height="16" alt="III · TELEMETRIA DE IA" />
-<br/><br/>
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
-  <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
-</picture>
 
 <p align="right">
   <sub>❖ DEV · <b>@eitotavs</b> · Teresina · 2026 ❖</sub>

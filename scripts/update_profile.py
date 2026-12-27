@@ -640,15 +640,15 @@ def build_readme(
 
     telemetry_block = ""
     if has_ai_telemetry:
-        telemetry_block = '''
-<br/>
-
-<img src="./assets/kicker-telemetria.svg" height="16" alt="III · TELEMETRIA DE IA" />
+        telemetry_block = '''<img src="./assets/kicker-telemetria.svg" height="16" alt="I · TELEMETRIA DE IA" />
 <br/><br/>
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
   <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
 </picture>
+
+<br/>
+
 '''
 
     return f'''<p align="center">
@@ -659,10 +659,10 @@ def build_readme(
 
 <br/>
 
-<table>
+{telemetry_block}<table>
   <tr>
     <td width="58%" valign="top">
-      <img src="./assets/kicker-projetos.svg" height="16" alt="I · ENGENHARIA & PROJETOS" />
+      <img src="./assets/kicker-projetos.svg" height="16" alt="II · ENGENHARIA & PROJETOS" />
       <h3>{html.escape(cfg["headline"])}</h3>
       <p>
         {cfg["readme_intro"]}
@@ -670,7 +670,7 @@ def build_readme(
 {projects_html}
     </td>
     <td width="42%" valign="top">
-      <img src="./assets/kicker-ficha.svg" height="16" alt="II · FICHA TÉCNICA" />
+      <img src="./assets/kicker-ficha.svg" height="16" alt="III · FICHA TÉCNICA" />
       <br/><br/>
       <table>
         <tr>
@@ -710,7 +710,7 @@ def build_readme(
     </td>
   </tr>
 </table>
-{telemetry_block}
+
 <p align="right">
   <sub>❖ DEV · <b>@{html.escape(cfg["username"])}</b> · {html.escape(cfg["city"])} · {year} ❖</sub>
 </p>
