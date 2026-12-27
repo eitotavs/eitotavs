@@ -392,18 +392,18 @@ def build_hero_svg(cfg: dict, crest_b64: str, ticker_items: list[str], year: int
 
     <line x1="622" y1="176" x2="874" y2="176" stroke="#D6B362" stroke-width="0.9" opacity="0.26" />
     <text x="622" y="211" class="serif" font-size="19" font-style="italic" font-weight="700" fill="#DFC072">I.</text>
-    <text x="666" y="211" class="serif" font-size="21" fill="#F2ECE0">Engenharia</text>
-    <text x="874" y="209" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">UFPI</text>
+    <text x="666" y="211" class="serif" font-size="21" fill="#F2ECE0">Telemetria</text>
+    <text x="874" y="209" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">IA · TOKENS</text>
 
     <line x1="622" y1="230" x2="874" y2="230" stroke="#D6B362" stroke-width="0.9" opacity="0.26" />
     <text x="622" y="265" class="serif" font-size="19" font-style="italic" font-weight="700" fill="#DFC072">II.</text>
     <text x="666" y="265" class="serif" font-size="21" fill="#F2ECE0">Projetos</text>
-    <text x="874" y="263" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">WEB · MCP</text>
+    <text x="874" y="263" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">UFPI · WEB</text>
 
     <line x1="622" y1="284" x2="874" y2="284" stroke="#D6B362" stroke-width="0.9" opacity="0.26" />
     <text x="622" y="319" class="serif" font-size="19" font-style="italic" font-weight="700" fill="#DFC072">III.</text>
-    <text x="666" y="319" class="serif" font-size="21" fill="#F2ECE0">Contato</text>
-    <text x="874" y="317" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">LINKS</text>
+    <text x="666" y="319" class="serif" font-size="21" fill="#F2ECE0">Ficha Técnica</text>
+    <text x="874" y="317" text-anchor="end" class="mono" font-size="10" letter-spacing="1.4" fill="#DAB868" opacity="0.68">STACK</text>
     <line x1="622" y1="338" x2="874" y2="338" stroke="#D6B362" stroke-width="0.9" opacity="0.26" />
 
     <text x="622" y="394" class="serif" font-size="19" font-weight="700" letter-spacing="1.6" fill="#EBD293">{city} · {year}</text>
