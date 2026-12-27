@@ -52,6 +52,13 @@
   "ecosystem_defaults": ["Next.js", "React", "Node.js", "IBGE", "Landsat 9", "MCP"],
   "ticker_extra_tools": ["Next.js", "Node.js", "MCP"],
   "ignore_languages": ["Batchfile", "Makefile", "Procfile", "Dockerfile"],
+  "ai_telemetry": {
+    "enabled": true,
+    "timezone": "America/Fortaleza",
+    "timezone_offset_hours": -3,
+    "max_voronoi_models": 7,
+    "currency_symbol": "$"
+  },
   "contact_links": [
     { "label": "Site", "url": "https://teresinapedia.online" },
     { "label": "GitHub", "url": "https://github.com/eitotavs" }

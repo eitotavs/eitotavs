@@ -1,0 +1,659 @@
+#!/usr/bin/env python3
+"""
+Coletor local multi-IA para telemetria de tokens do perfil GitHub (@eitotavs).
+Lê apenas logs locais de uso de IAs no PC, agrega SOMENTE números (tokens,
+custo equivalente estimado, modelos e dias ativos — zero prompts, títulos ou
+código privado) e grava em data/ai-usage.json.
+
+Fontes suportadas automaticamente:
+  - Antigravity (~/.gemini/antigravity/brain/*/.system_generated/logs/transcript*.jsonl)
+  - Codex (~/.codex/sessions/**/*.jsonl e *.jsonl.zst)
+  - Copilot CLI (~/.copilot/session-state/*/events.jsonl)
+  - Claude Code (~/.claude/projects/**/*.jsonl)
+  - Gemini CLI (~/.gemini/tmp/**/session-*.json)
+  - Cursor (%APPDATA%/Cursor/User/globalStorage/state.vscdb)
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import glob
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+try:
+    from compression import zstd as _stdlib_zstd  # Python 3.14+
+except ImportError:
+    _stdlib_zstd = None
+
+try:
+    import zstandard as _thirdparty_zstd  # type: ignore
+except ImportError:
+    _thirdparty_zstd = None
+
+
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG_PATH = ROOT / "profile.config.json"
+OUT_PATH = ROOT / "data" / "ai-usage.json"
+
+# Tabela de referência USD por 1M tokens (alinhada ao antigravity-usage-monitor/ui-src/pricing.js)
+PRICING_RULES: list[tuple[re.Pattern[str], dict[str, float]]] = [
+    (re.compile(r"\b(flash|lite|mini|haiku|hydrogen|helium|luna)\b", re.I), {"input": 0.30, "cache": 0.075, "output": 1.20}),
+    (re.compile(r"\bopus\b", re.I), {"input": 15.0, "cache": 1.50, "output": 75.0}),
+    (re.compile(r"\bsonnet\b", re.I), {"input": 3.00, "cache": 0.30, "output": 15.0}),
+    (re.compile(r"\bcarbon\b", re.I), {"input": 2.50, "cache": 0.625, "output": 15.0}),
+    (re.compile(r"gemini.*(pro|neon|ultra)", re.I), {"input": 1.25, "cache": 0.3125, "output": 10.0}),
+    (re.compile(r"\b(gpt|o1|o3|o4|codex)\b|gpt-", re.I), {"input": 2.50, "cache": 1.25, "output": 10.0}),
+]
+DEFAULT_RATE = {"input": 1.25, "cache": 0.3125, "output": 10.0}
+
+EFFORT_SUFFIX_RE = re.compile(r"-(?:tiered-)?(?:xhigh|high|medium|low)$", re.I)
+
+
+def normalize_model(raw: str | None) -> str:
+    if not raw or not isinstance(raw, str):
+        return "unknown"
+    name = raw.strip()
+    if not name or name.lower() in ("unknown", "none", "null"):
+        return "unknown"
+    # Remove prefixo de provider se houver (ex.: "models/gemini-4-neon" -> "gemini-4-neon")
+    if "/" in name:
+        name = name.rsplit("/", 1)[-1].strip()
+    name = EFFORT_SUFFIX_RE.sub("", name)
+    return name or "unknown"
+
+
+def estimate_cost_usd(model_name: str, fresh_in: int, output: int, cache: int) -> float:
+    rate = DEFAULT_RATE
+    for pat, r in PRICING_RULES:
+        if pat.search(model_name):
+            rate = r
+            break
+    return (
+        max(0, fresh_in) * rate["input"]
+        + max(0, output) * rate["output"]
+        + max(0, cache) * rate["cache"]
+    ) / 1_000_000.0
+
+
+def parse_date_key(ts_val: Any, tz: datetime.timezone) -> str | None:
+    if ts_val is None:
+        return None
+    try:
+        if isinstance(ts_val, (int, float)):
+            sec = ts_val / 1000.0 if ts_val > 1e11 else float(ts_val)
+            return datetime.datetime.fromtimestamp(sec, tz=tz).strftime("%Y-%m-%d")
+        if isinstance(ts_val, str):
+            s = ts_val.strip()
+            if not s:
+                return None
+            if s.endswith("Z"):
+                s = s[:-1] + "+00:00"
+            dt = datetime.datetime.fromisoformat(s)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=tz)
+            return dt.astimezone(tz).strftime("%Y-%m-%d")
+    except Exception:
+        if isinstance(ts_val, str) and len(ts_val) >= 10 and ts_val[4] == "-" and ts_val[7] == "-":
+            return ts_val[:10]
+    return None
+
+
+def decompress_zst_lines(path: str) -> list[str]:
+    raw_bytes = Path(path).read_bytes()
+    if _stdlib_zstd is not None:
+        data = _stdlib_zstd.decompress(raw_bytes)
+    elif _thirdparty_zstd is not None:
+        dctx = _thirdparty_zstd.ZstdDecompressor()
+        data = dctx.decompress(raw_bytes)
+    else:
+        return []
+    return data.decode("utf-8", errors="ignore").splitlines()
+
+
+class TelemetryAggregator:
+    def __init__(self, tz: datetime.timezone) -> None:
+        self.tz = tz
+        self.models: dict[str, dict[str, Any]] = {}
+        self.daily: dict[str, dict[str, Any]] = {}
+        self.raw_models: set[str] = set()
+        self.sources: dict[str, dict[str, int]] = {}
+
+    def record_source_files(self, source: str, sessions: int, total_files: int) -> None:
+        if sessions > 0:
+            self.sources[source] = {"sessions": sessions, "files_scanned": total_files}
+
+    def add(
+        self,
+        *,
+        source: str,
+        raw_model: str | None,
+        date_key: str | None,
+        fresh_in: int,
+        output: int,
+        cache: int,
+    ) -> None:
+        fresh_in = max(0, int(fresh_in))
+        output = max(0, int(output))
+        cache = max(0, int(cache))
+        total = fresh_in + output + cache
+        if total <= 0:
+            return
+
+        if raw_model and isinstance(raw_model, str) and raw_model.strip().lower() != "unknown":
+            self.raw_models.add(raw_model.strip())
+
+        model = normalize_model(raw_model)
+        cost = estimate_cost_usd(model, fresh_in, output, cache)
+
+        m_rec = self.models.setdefault(
+            model,
+            {"tokens": 0, "input": 0, "output": 0, "cache": 0, "cost_usd": 0.0, "sources": set()},
+        )
+        m_rec["tokens"] += total
+        m_rec["input"] += fresh_in
+        m_rec["output"] += output
+        m_rec["cache"] += cache
+        m_rec["cost_usd"] += cost
+        m_rec["sources"].add(source)
+
+        if date_key:
+            d_rec = self.daily.setdefault(
+                date_key,
+                {"tokens": 0, "input": 0, "output": 0, "cache": 0, "cost_usd": 0.0},
+            )
+            d_rec["tokens"] += total
+            d_rec["input"] += fresh_in
+            d_rec["output"] += output
+            d_rec["cache"] += cache
+            d_rec["cost_usd"] += cost
+
+    def to_dict(self, tz_name: str, tz_offset_hours: int) -> dict[str, Any]:
+        sorted_models = sorted(
+            self.models.items(),
+            key=lambda kv: kv[1]["tokens"],
+            reverse=True,
+        )
+        models_out = []
+        total_tokens = 0
+        total_cost = 0.0
+        for name, st in sorted_models:
+            total_tokens += st["tokens"]
+            total_cost += st["cost_usd"]
+            models_out.append(
+                {
+                    "name": name,
+                    "tokens": st["tokens"],
+                    "input": st["input"],
+                    "output": st["output"],
+                    "cache": st["cache"],
+                    "cost_usd": round(st["cost_usd"], 4),
+                    "sources": sorted(st["sources"]),
+                }
+            )
+
+        known_models = [m for m in models_out if m["name"] != "unknown"]
+        daily_out = {
+            dk: {
+                "tokens": v["tokens"],
+                "cost_usd": round(v["cost_usd"], 4),
+            }
+            for dk, v in sorted(self.daily.items())
+        }
+
+        now = datetime.datetime.now(self.tz)
+        return {
+            "schema_version": 1,
+            "generated_at": now.isoformat(timespec="seconds"),
+            "timezone": tz_name,
+            "timezone_offset_hours": tz_offset_hours,
+            "sources": self.sources,
+            "summary": {
+                "total_tokens": total_tokens,
+                "estimated_cost_usd": round(total_cost, 2),
+                "models_count": len(known_models),
+                "raw_models_count": len(self.raw_models),
+                "active_days": len(daily_out),
+            },
+            "models": models_out,
+            "daily": daily_out,
+        }
+
+
+def collect_antigravity(agg: TelemetryAggregator, home: Path) -> None:
+    brain_dir = Path(os.environ.get("ANTIGRAVITY_BRAIN_DIR") or (home / ".gemini" / "antigravity" / "brain"))
+    if not brain_dir.is_dir():
+        return
+    scanned = 0
+    sessions = 0
+    for entry in brain_dir.iterdir():
+        if not entry.is_dir():
+            continue
+        logs_dir = entry / ".system_generated" / "logs"
+        p = logs_dir / "transcript.jsonl"
+        if not p.is_file():
+            p = logs_dir / "transcript_full.jsonl"
+        if not p.is_file():
+            continue
+        scanned += 1
+        had_tokens = False
+        fallback_dk = datetime.datetime.fromtimestamp(p.stat().st_mtime, tz=agg.tz).strftime("%Y-%m-%d")
+        try:
+            with p.open("r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if not line or line[0] != "{":
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    in_tok = max(0, int(obj.get("input_tokens") or 0))
+                    out_tok = max(0, int(obj.get("output_tokens") or 0))
+                    cache_tok = max(0, int(obj.get("cache_read_tokens") or 0))
+                    if in_tok == 0 and out_tok == 0 and cache_tok == 0:
+                        continue
+                    dk = parse_date_key(obj.get("created_at") or obj.get("timestamp"), agg.tz) or fallback_dk
+                    agg.add(
+                        source="Antigravity",
+                        raw_model=obj.get("model"),
+                        date_key=dk,
+                        fresh_in=in_tok,
+                        output=out_tok,
+                        cache=cache_tok,
+                    )
+                    had_tokens = True
+        except Exception:
+            continue
+        if had_tokens:
+            sessions += 1
+    agg.record_source_files("Antigravity", sessions, scanned)
+
+
+def collect_codex(agg: TelemetryAggregator, home: Path) -> None:
+    sessions_dir = home / ".codex" / "sessions"
+    if not sessions_dir.is_dir():
+        return
+    files = sorted(glob.glob(str(sessions_dir / "**" / "*.jsonl*"), recursive=True))
+    files = [f for f in files if f.endswith(".jsonl") or f.endswith(".jsonl.zst")]
+    sessions = 0
+    for path_str in files:
+        try:
+            if path_str.endswith(".zst"):
+                lines = decompress_zst_lines(path_str)
+            else:
+                lines = Path(path_str).read_text(encoding="utf-8", errors="ignore").splitlines()
+        except Exception:
+            continue
+
+        cur_model = "codex"
+        prev_total_in = 0
+        prev_total_cache = 0
+        prev_total_out = 0
+        prev_total_all: int | None = None
+        had_tokens = False
+        fallback_dk = datetime.datetime.fromtimestamp(Path(path_str).stat().st_mtime, tz=agg.tz).strftime("%Y-%m-%d")
+
+        for line in lines:
+            if not line or line[0] != "{":
+                continue
+            try:
+                obj = json.loads(line)
+            except Exception:
+                continue
+            ev_type = obj.get("type")
+            pl = obj.get("payload")
+            if not isinstance(pl, dict):
+                continue
+
+            if ev_type in ("turn_context", "session_meta") and pl.get("model"):
+                cur_model = str(pl["model"])
+                continue
+
+            if pl.get("type") != "token_count":
+                continue
+            info = pl.get("info")
+            if not isinstance(info, dict):
+                continue
+
+            tot = info.get("total_token_usage")
+            last = info.get("last_token_usage")
+
+            if isinstance(tot, dict):
+                tt = int(tot.get("total_tokens") or 0)
+                if prev_total_all is not None and tt == prev_total_all:
+                    continue
+                t_in = int(tot.get("input_tokens") or 0)
+                t_cache = int(tot.get("cached_input_tokens") or 0)
+                t_out = int(tot.get("output_tokens") or 0)
+
+                if prev_total_all is not None and tt > prev_total_all:
+                    d_in_all = max(0, t_in - prev_total_in)
+                    d_cache = max(0, t_cache - prev_total_cache)
+                    d_out = max(0, t_out - prev_total_out)
+                elif isinstance(last, dict):
+                    d_in_all = int(last.get("input_tokens") or 0)
+                    d_cache = int(last.get("cached_input_tokens") or 0)
+                    d_out = int(last.get("output_tokens") or 0)
+                else:
+                    d_in_all = t_in
+                    d_cache = t_cache
+                    d_out = t_out
+
+                prev_total_all = tt
+                prev_total_in = t_in
+                prev_total_cache = t_cache
+                prev_total_out = t_out
+            elif isinstance(last, dict):
+                d_in_all = int(last.get("input_tokens") or 0)
+                d_cache = int(last.get("cached_input_tokens") or 0)
+                d_out = int(last.get("output_tokens") or 0)
+            else:
+                continue
+
+            # No Codex, input_tokens ja inclui cached_input_tokens
+            d_cache = min(d_in_all, max(0, d_cache))
+            d_fresh_in = max(0, d_in_all - d_cache)
+            if d_fresh_in + d_cache + d_out <= 0:
+                continue
+
+            dk = parse_date_key(obj.get("timestamp"), agg.tz) or fallback_dk
+            agg.add(
+                source="Codex",
+                raw_model=cur_model,
+                date_key=dk,
+                fresh_in=d_fresh_in,
+                output=d_out,
+                cache=d_cache,
+            )
+            had_tokens = True
+
+        if had_tokens:
+            sessions += 1
+    agg.record_source_files("Codex", sessions, len(files))
+
+
+def collect_copilot(agg: TelemetryAggregator, home: Path) -> None:
+    cop_dir = home / ".copilot" / "session-state"
+    if not cop_dir.is_dir():
+        return
+    files = sorted(glob.glob(str(cop_dir / "**" / "events.jsonl"), recursive=True))
+    sessions = 0
+    for path_str in files:
+        had_tokens = False
+        fallback_dk = datetime.datetime.fromtimestamp(Path(path_str).stat().st_mtime, tz=agg.tz).strftime("%Y-%m-%d")
+        try:
+            with open(path_str, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if not line or line[0] != "{":
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    if obj.get("type") != "session.usage_checkpoint":
+                        continue
+                    data = obj.get("data")
+                    if not isinstance(data, dict):
+                        continue
+                    dk = parse_date_key(obj.get("timestamp"), agg.tz) or fallback_dk
+                    for state in data.get("promptCacheBreakState") or []:
+                        if not isinstance(state, dict):
+                            continue
+                        models_map = state.get("models")
+                        if not isinstance(models_map, dict):
+                            continue
+                        for model_key, m_info in models_map.items():
+                            if not isinstance(m_info, dict):
+                                continue
+                            prompt_tok = int(m_info.get("prompt_tokens") or 0)
+                            cache_read = int(m_info.get("cache_read") or 0)
+                            cache_tok = min(prompt_tok, max(0, cache_read))
+                            fresh_in = max(0, prompt_tok - cache_tok)
+                            out_tok = int(m_info.get("completion_tokens") or m_info.get("output_tokens") or 0)
+                            if fresh_in + cache_tok + out_tok <= 0:
+                                continue
+                            agg.add(
+                                source="Copilot",
+                                raw_model=str(m_info.get("model") or model_key),
+                                date_key=parse_date_key(m_info.get("completed_at"), agg.tz) or dk,
+                                fresh_in=fresh_in,
+                                output=out_tok,
+                                cache=cache_tok,
+                            )
+                            had_tokens = True
+        except Exception:
+            continue
+        if had_tokens:
+            sessions += 1
+    agg.record_source_files("Copilot", sessions, len(files))
+
+
+def collect_claude_code(agg: TelemetryAggregator, home: Path) -> None:
+    proj_dir = home / ".claude" / "projects"
+    if not proj_dir.is_dir():
+        return
+    files = sorted(glob.glob(str(proj_dir / "**" / "*.jsonl"), recursive=True))
+    sessions = 0
+    seen_req_ids: set[str] = set()
+    for path_str in files:
+        had_tokens = False
+        fallback_dk = datetime.datetime.fromtimestamp(Path(path_str).stat().st_mtime, tz=agg.tz).strftime("%Y-%m-%d")
+        try:
+            with open(path_str, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if not line or line[0] != "{":
+                        continue
+                    try:
+                        obj = json.loads(line)
+                    except Exception:
+                        continue
+                    msg = obj.get("message")
+                    if not isinstance(msg, dict):
+                        continue
+                    usage = msg.get("usage")
+                    if not isinstance(usage, dict):
+                        continue
+                    req_id = obj.get("requestId") or msg.get("id")
+                    if req_id:
+                        if req_id in seen_req_ids:
+                            continue
+                        seen_req_ids.add(str(req_id))
+                    in_tok = int(usage.get("input_tokens") or 0)
+                    out_tok = int(usage.get("output_tokens") or 0)
+                    cache_tok = int(usage.get("cache_read_input_tokens") or 0) + int(
+                        usage.get("cache_creation_input_tokens") or 0
+                    )
+                    if in_tok + out_tok + cache_tok <= 0:
+                        continue
+                    dk = parse_date_key(obj.get("timestamp"), agg.tz) or fallback_dk
+                    agg.add(
+                        source="Claude Code",
+                        raw_model=msg.get("model"),
+                        date_key=dk,
+                        fresh_in=in_tok,
+                        output=out_tok,
+                        cache=cache_tok,
+                    )
+                    had_tokens = True
+        except Exception:
+            continue
+        if had_tokens:
+            sessions += 1
+    agg.record_source_files("Claude Code", sessions, len(files))
+
+
+def collect_gemini_cli(agg: TelemetryAggregator, home: Path) -> None:
+    tmp_dir = home / ".gemini" / "tmp"
+    if not tmp_dir.is_dir():
+        return
+    files = sorted(glob.glob(str(tmp_dir / "**" / "session-*.json"), recursive=True))
+    sessions = 0
+    for path_str in files:
+        had_tokens = False
+        fallback_dk = datetime.datetime.fromtimestamp(Path(path_str).stat().st_mtime, tz=agg.tz).strftime("%Y-%m-%d")
+        try:
+            data = json.loads(Path(path_str).read_text(encoding="utf-8", errors="ignore"))
+        except Exception:
+            continue
+        for msg in data.get("messages") or []:
+            if not isinstance(msg, dict):
+                continue
+            toks = msg.get("tokens")
+            if not isinstance(toks, dict):
+                continue
+            in_tok = int(toks.get("input") or 0)
+            out_tok = int(toks.get("output") or 0) + int(toks.get("thoughts") or 0)
+            cache_tok = int(toks.get("cached") or 0)
+            if in_tok + out_tok + cache_tok <= 0:
+                continue
+            dk = parse_date_key(msg.get("timestamp"), agg.tz) or fallback_dk
+            agg.add(
+                source="Gemini CLI",
+                raw_model=msg.get("model"),
+                date_key=dk,
+                fresh_in=max(0, in_tok - cache_tok),
+                output=out_tok,
+                cache=cache_tok,
+            )
+            had_tokens = True
+        if had_tokens:
+            sessions += 1
+    agg.record_source_files("Gemini CLI", sessions, len(files))
+
+
+def collect_cursor(agg: TelemetryAggregator) -> None:
+    appdata = os.environ.get("APPDATA")
+    if not appdata:
+        return
+    db_path = Path(appdata) / "Cursor" / "User" / "globalStorage" / "state.vscdb"
+    if not db_path.is_file():
+        return
+    sessions = 0
+    scanned = 0
+    try:
+        con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if "cursorDiskKV" in tables:
+            rows = con.execute("SELECT value FROM cursorDiskKV WHERE key LIKE 'bubbleId:%'").fetchall()
+            scanned = len(rows)
+            for (val,) in rows:
+                if not val:
+                    continue
+                s = val.decode("utf-8", "ignore") if isinstance(val, bytes) else str(val)
+                try:
+                    d = json.loads(s)
+                except Exception:
+                    continue
+                tc = d.get("tokenCount")
+                if not isinstance(tc, dict):
+                    continue
+                in_tok = int(tc.get("inputTokens") or 0)
+                out_tok = int(tc.get("outputTokens") or 0)
+                if in_tok + out_tok <= 0:
+                    continue
+                mi = d.get("modelInfo") if isinstance(d.get("modelInfo"), dict) else {}
+                model = mi.get("modelName") or d.get("model") or "cursor"
+                dk = parse_date_key(d.get("createdAt"), agg.tz)
+                agg.add(
+                    source="Cursor",
+                    raw_model=str(model),
+                    date_key=dk,
+                    fresh_in=in_tok,
+                    output=out_tok,
+                    cache=0,
+                )
+                sessions += 1
+        con.close()
+    except Exception:
+        return
+    agg.record_source_files("Cursor", sessions, scanned)
+
+
+def resolve_gh_token() -> str | None:
+    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if tok:
+        return tok
+    try:
+        res = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=10, check=False)
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip()
+    except Exception:
+        pass
+    return None
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Coleta telemetria local de tokens de IA para data/ai-usage.json")
+    parser.add_argument("--sync", action="store_true", help="Também executa scripts/update_profile.py após coletar")
+    parser.add_argument("--push", action="store_true", help="Coleta, atualiza perfil, faz commit e push para origin/main")
+    args = parser.parse_args()
+
+    cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.is_file() else {}
+    tel_cfg = cfg.get("ai_telemetry", {})
+    tz_offset = int(tel_cfg.get("timezone_offset_hours", -3))
+    tz_name = str(tel_cfg.get("timezone", "America/Fortaleza"))
+    tz = datetime.timezone(datetime.timedelta(hours=tz_offset))
+
+    home = Path.home()
+    agg = TelemetryAggregator(tz)
+
+    collect_antigravity(agg, home)
+    collect_codex(agg, home)
+    collect_copilot(agg, home)
+    collect_claude_code(agg, home)
+    collect_gemini_cli(agg, home)
+    collect_cursor(agg)
+
+    payload = agg.to_dict(tz_name=tz_name, tz_offset_hours=tz_offset)
+    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUT_PATH.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    s = payload["summary"]
+    print(f"[collect_ai_usage] Gravado: {OUT_PATH}")
+    print(
+        f"  Total: {s['total_tokens']:,} tokens | Custo est.: ${s['estimated_cost_usd']:,.2f} | "
+        f"Modelos: {s['models_count']} ({s['raw_models_count']} brutos) | Dias ativos: {s['active_days']}"
+    )
+    print(f"  Fontes ativas: {payload['sources']}")
+
+    if args.sync or args.push:
+        env = os.environ.copy()
+        tok = resolve_gh_token()
+        if tok:
+            env["GITHUB_TOKEN"] = tok
+        upd = subprocess.run([sys.executable, str(ROOT / "scripts" / "update_profile.py")], cwd=str(ROOT), env=env)
+        if upd.returncode != 0:
+            return upd.returncode
+
+    if args.push:
+        tracked = [
+            "data/ai-usage.json",
+            "hero.svg",
+            "README.md",
+            "assets/langs-bar-dark.svg",
+            "assets/langs-bar-light.svg",
+            "assets/ai-telemetry-dark.svg",
+            "assets/ai-telemetry-light.svg",
+        ]
+        existing = [f for f in tracked if (ROOT / f).is_file()]
+        subprocess.run(["git", "add", *existing], cwd=str(ROOT), check=True)
+        diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=str(ROOT))
+        if diff.returncode == 0:
+            print("[collect_ai_usage] Sem mudanças para commitar.")
+            return 0
+        subprocess.run(["git", "commit", "-m", "chore: atualizar telemetria de IA"], cwd=str(ROOT), check=True)
+        subprocess.run(["git", "push", "origin", "main"], cwd=str(ROOT), check=True)
+        print("[collect_ai_usage] Push concluído em origin/main.")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

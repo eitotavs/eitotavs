@@ -73,6 +73,15 @@
   </tr>
 </table>
 
+<br/>
+
+<img src="./assets/kicker-telemetria.svg" height="16" alt="III · TELEMETRIA DE IA" />
+<br/><br/>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
+  <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
+</picture>
+
 <p align="right">
   <sub>❖ DEV · <b>@eitotavs</b> · Teresina · 2026 ❖</sub>
 </p>

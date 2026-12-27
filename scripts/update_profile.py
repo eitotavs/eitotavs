@@ -12,6 +12,7 @@ import html
 import io
 import json
 import os
+import subprocess
 import sys
 import urllib.request
 from pathlib import Path
@@ -19,11 +20,18 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from ai_telemetry_svg import build_ai_telemetry_svg
+
+ROOT = SCRIPTS_DIR.parent
 CONFIG_PATH = ROOT / "profile.config.json"
 PLATES_DIR = ROOT / "assets" / "plates"
 HERO_SVG_PATH = ROOT / "hero.svg"
 README_PATH = ROOT / "README.md"
+AI_USAGE_PATH = ROOT / "data" / "ai-usage.json"
 
 TOPIC_TOOL_MAP = {
     "nextjs": "Next.js",
@@ -50,20 +58,100 @@ TOPIC_TOOL_MAP = {
 }
 
 
-def gh_request(url: str, accept_json: bool = True):
+def get_github_token() -> str | None:
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        return token
+    try:
+        res = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, timeout=8, check=False)
+        if res.returncode == 0 and res.stdout.strip():
+            return res.stdout.strip()
+    except Exception:
+        pass
+    return None
+
+
+def gh_request(url: str, accept_json: bool = True, post_body: dict | None = None):
     headers = {
         "User-Agent": "eitotavs-profile-updater",
     }
     if accept_json:
         headers["Accept"] = "application/vnd.github+json"
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    token = get_github_token()
     if token and "api.github.com" in url:
         headers["Authorization"] = f"Bearer {token}"
 
-    req = urllib.request.Request(url, headers=headers)
+    data = None
+    if post_body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(post_body).encode("utf-8")
+
+    req = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(req, timeout=25) as resp:
         raw = resp.read()
     return json.loads(raw.decode("utf-8")) if accept_json else raw
+
+
+def fetch_commit_activity(username: str, tz_offset_hours: int = -3) -> dict[str, int]:
+    """Busca contribuições/commits diários dos últimos 30 dias via GitHub GraphQL (fallback REST)."""
+    tz = datetime.timezone(datetime.timedelta(hours=tz_offset_hours))
+    today = datetime.datetime.now(tz).date()
+    start_date = today - datetime.timedelta(days=29)
+
+    from_iso = f"{start_date.isoformat()}T00:00:00Z"
+    to_iso = f"{today.isoformat()}T23:59:59Z"
+
+    token = get_github_token()
+    if token:
+        query = (
+            "query($login:String!,$from:DateTime!,$to:DateTime!){"
+            " user(login:$login){"
+            "  contributionsCollection(from:$from,to:$to){"
+            "   contributionCalendar{ weeks{ contributionDays{ date contributionCount } } }"
+            "  }"
+            " }"
+            "}"
+        )
+        try:
+            resp = gh_request(
+                "https://api.github.com/graphql",
+                post_body={"query": query, "variables": {"login": username, "from": from_iso, "to": to_iso}},
+            )
+            weeks = (
+                resp.get("data", {})
+                .get("user", {})
+                .get("contributionsCollection", {})
+                .get("contributionCalendar", {})
+                .get("weeks", [])
+            )
+            daily: dict[str, int] = {}
+            for w in weeks:
+                for day in w.get("contributionDays", []):
+                    dkey = day.get("date")
+                    if dkey:
+                        daily[dkey] = int(day.get("contributionCount") or 0)
+            if daily:
+                return daily
+        except Exception as exc:
+            print(f"      Aviso GraphQL contributions: {exc}")
+
+    # Fallback público via REST events (sem token)
+    daily_rest: dict[str, int] = {}
+    try:
+        events = gh_request(f"https://api.github.com/users/{username}/events/public?per_page=100")
+        for ev in events:
+            if ev.get("type") != "PushEvent":
+                continue
+            ts = ev.get("created_at") or ""
+            if not ts:
+                continue
+            dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz)
+            dk = dt.strftime("%Y-%m-%d")
+            commits = ev.get("payload", {}).get("size") or len(ev.get("payload", {}).get("commits") or []) or 1
+            daily_rest[dk] = daily_rest.get(dk, 0) + int(commits)
+    except Exception as exc:
+        print(f"      Aviso REST events fallback: {exc}")
+    return daily_rest
 
 
 def compose_crest_with_avatar(avatar_bytes: bytes) -> str:
@@ -391,7 +479,6 @@ def build_langs_bar_svg(lang_entries: list[tuple[str, int]], theme: str = "dark"
     is_dark = theme == "dark"
     fg_main = "#e6edf3" if is_dark else "#1f2328"
     fg_muted = "#848d97" if is_dark else "#656d76"
-    gap_bg = "#0d1117" if is_dark else "#ffffff"
     track_bg = "#21262d" if is_dark else "#eaeef2"
 
     total = sum(b for _, b in lang_entries) or 1
@@ -475,7 +562,13 @@ def format_two_lines(items: list[str], split_at: int = 2) -> str:
     return f"{line1}<br/>{line2}"
 
 
-def build_readme(cfg: dict, selected_repos: list[dict], top_langs: list[str], eco_tools: list[str], year: int) -> str:
+def build_readme(
+    cfg: dict,
+    selected_repos: list[dict],
+    eco_tools: list[str],
+    year: int,
+    has_ai_telemetry: bool = False,
+) -> str:
     custom_map = cfg.get("custom_repos", {})
     project_blocks = []
 
@@ -539,12 +632,24 @@ def build_readme(cfg: dict, selected_repos: list[dict], top_langs: list[str], ec
         )
 
     projects_html = "\n".join(project_blocks)
-    langs_html = format_two_lines(top_langs[:5], split_at=2)
     eco_html = format_two_lines(eco_tools[:6], split_at=3)
     contacts_html = " · ".join(
         f'<a href="{html.escape(c["url"])}">{html.escape(c["label"])}</a>'
         for c in cfg.get("contact_links", [])
     )
+
+    telemetry_block = ""
+    if has_ai_telemetry:
+        telemetry_block = '''
+<br/>
+
+<img src="./assets/kicker-telemetria.svg" height="16" alt="III · TELEMETRIA DE IA" />
+<br/><br/>
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="./assets/ai-telemetry-light.svg" />
+  <img src="./assets/ai-telemetry-dark.svg" width="100%" alt="Telemetria de IA — Tokens, Voronoi por modelo e atividade de 7 dias" />
+</picture>
+'''
 
     return f'''<p align="center">
   <a href="{html.escape(cfg["focus_url"])}">
@@ -605,7 +710,7 @@ def build_readme(cfg: dict, selected_repos: list[dict], top_langs: list[str], ec
     </td>
   </tr>
 </table>
-
+{telemetry_block}
 <p align="right">
   <sub>❖ DEV · <b>@{html.escape(cfg["username"])}</b> · {html.escape(cfg["city"])} · {year} ❖</sub>
 </p>
@@ -617,7 +722,7 @@ def main() -> int:
     username = cfg["username"]
     year = datetime.datetime.now(datetime.timezone.utc).year
 
-    print(f"[1/4] Consultando perfil e repositorios de @{username}...")
+    print(f"[1/5] Consultando perfil e repositorios de @{username}...")
     user = gh_request(f"https://api.github.com/users/{username}")
     repos = gh_request(f"https://api.github.com/users/{username}/repos?per_page=100&sort=pushed")
 
@@ -644,7 +749,7 @@ def main() -> int:
     selected_repos = eligible[: int(cfg.get("max_public_projects", 3))]
     print("      Selecionados:", [r["name"] for r in selected_repos])
 
-    print("[2/4] Agregando linguagens e ecossistema reais dos repositorios...")
+    print("[2/5] Agregando linguagens e ecossistema reais dos repositorios...")
     ignore_langs = {l.lower() for l in cfg.get("ignore_languages", [])}
     lang_totals: dict[str, int] = {}
     detected_tools: list[str] = []
@@ -703,7 +808,7 @@ def main() -> int:
     print("      Linguagens:", top_langs)
     print("      Ticker:", ticker_items)
 
-    print("[3/4] Baixando avatar atual e compondo hero.svg...")
+    print("[3/5] Baixando avatar atual e compondo hero.svg...")
     avatar_url = user.get("avatar_url") or f"https://github.com/{username}.png?size=600"
     if "avatars.githubusercontent.com" in avatar_url and "s=" not in avatar_url:
         avatar_url += "&s=600" if "?" in avatar_url else "?s=600"
@@ -713,8 +818,42 @@ def main() -> int:
     hero_svg = build_hero_svg(cfg, crest_b64, ticker_items, year)
     HERO_SVG_PATH.write_text(hero_svg, encoding="utf-8")
 
-    print("[4/4] Gerando README.md...")
-    readme_md = build_readme(cfg, selected_repos, top_langs, eco_tools, year)
+    print("[4/5] Gerando telemetria de IA (Voronoi + 7 dias dark/light)...")
+    tel_cfg = cfg.get("ai_telemetry", {})
+    has_ai_telemetry = False
+    if tel_cfg.get("enabled", True) and AI_USAGE_PATH.is_file():
+        usage_data = json.loads(AI_USAGE_PATH.read_text(encoding="utf-8"))
+        tz_offset = int(tel_cfg.get("timezone_offset_hours", usage_data.get("timezone_offset_hours", -3)))
+        commits_daily = fetch_commit_activity(username, tz_offset_hours=tz_offset)
+        max_vor = int(tel_cfg.get("max_voronoi_models", 7))
+        currency = str(tel_cfg.get("currency_symbol", "$"))
+
+        dark_svg, diag_d = build_ai_telemetry_svg(
+            usage_data,
+            commits_daily,
+            theme="dark",
+            max_voronoi_models=max_vor,
+            currency_symbol=currency,
+        )
+        light_svg, _ = build_ai_telemetry_svg(
+            usage_data,
+            commits_daily,
+            theme="light",
+            max_voronoi_models=max_vor,
+            currency_symbol=currency,
+        )
+        (ASSETS_DIR / "ai-telemetry-dark.svg").write_text(dark_svg, encoding="utf-8")
+        (ASSETS_DIR / "ai-telemetry-light.svg").write_text(light_svg, encoding="utf-8")
+        has_ai_telemetry = True
+        print(
+            f"      Voronoi: {diag_d['voronoi_cells']} celulas | erro max area={diag_d['voronoi_max_area_error']:.4%} | "
+            f"7D commits={diag_d['commits_7d']} (hoje={diag_d['commits_today']})"
+        )
+    else:
+        print("      data/ai-usage.json ausente ou desativado; pulando secao III.")
+
+    print("[5/5] Gerando README.md...")
+    readme_md = build_readme(cfg, selected_repos, eco_tools, year, has_ai_telemetry=has_ai_telemetry)
     README_PATH.write_text(readme_md, encoding="utf-8")
 
     print(f"Concluido! hero.svg ({HERO_SVG_PATH.stat().st_size:,} bytes) e README.md ({README_PATH.stat().st_size:,} bytes).")
