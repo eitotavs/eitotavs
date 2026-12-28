@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T23:30:14-03:00",
+  "generated_at": "2026-12-28T14:00:28-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
@@ -18,11 +18,11 @@
     }
   },
   "summary": {
-    "total_tokens": 2015270821,
-    "estimated_cost_usd": 625.58,
+    "total_tokens": 2015923392,
+    "estimated_cost_usd": 627.07,
     "models_count": 14,
     "raw_models_count": 19,
-    "active_days": 51
+    "active_days": 52
   },
   "models": [
     {
@@ -71,11 +71,11 @@
     },
     {
       "name": "gpt-6.3-astra",
-      "tokens": 143391542,
-      "input": 2096642,
-      "output": 321759,
-      "cache": 140973141,
-      "cost_usd": 86.0328,
+      "tokens": 144044113,
+      "input": 2249444,
+      "output": 323435,
+      "cache": 141471234,
+      "cost_usd": 87.5214,
       "sources": [
         "Codex"
       ]
@@ -396,6 +396,10 @@
     "2026-12-27": {
       "tokens": 146735521,
       "cost_usd": 62.0078
+    },
+    "2026-12-28": {
+      "tokens": 652571,
+      "cost_usd": 1.4887
     }
   }
 }
