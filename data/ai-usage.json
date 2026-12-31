@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-30T12:00:13-03:00",
+  "generated_at": "2026-12-30T23:30:16-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
     "Antigravity": {
-      "sessions": 240,
-      "files_scanned": 241
+      "sessions": 244,
+      "files_scanned": 245
     },
     "Codex": {
-      "sessions": 360,
-      "files_scanned": 403
+      "sessions": 365,
+      "files_scanned": 408
     },
     "Copilot": {
       "sessions": 1,
@@ -18,8 +18,8 @@
     }
   },
   "summary": {
-    "total_tokens": 2336273150,
-    "estimated_cost_usd": 768.7,
+    "total_tokens": 2451864830,
+    "estimated_cost_usd": 790.93,
     "models_count": 14,
     "raw_models_count": 20,
     "active_days": 54
@@ -49,22 +49,22 @@
     },
     {
       "name": "gemini-helium",
-      "tokens": 313981315,
-      "input": 28065324,
-      "output": 2781385,
-      "cache": 283134606,
-      "cost_usd": 84.1935,
+      "tokens": 372957818,
+      "input": 31543774,
+      "output": 3327644,
+      "cache": 338086400,
+      "cost_usd": 97.6295,
       "sources": [
         "Antigravity"
       ]
     },
     {
       "name": "gpt-6.2-sol",
-      "tokens": 304387456,
-      "input": 9290964,
-      "output": 1034298,
-      "cache": 294062194,
-      "cost_usd": 58.3311,
+      "tokens": 356685760,
+      "input": 9722525,
+      "output": 1213726,
+      "cache": 345749509,
+      "cost_usd": 66.1573,
       "sources": [
         "Codex"
       ]
@@ -116,11 +116,11 @@
     },
     {
       "name": "codex-auto-review",
-      "tokens": 62596989,
-      "input": 5917893,
-      "output": 116929,
-      "cache": 56562167,
-      "cost_usd": 18.6613,
+      "tokens": 65676649,
+      "input": 6094513,
+      "output": 120219,
+      "cache": 59461917,
+      "cost_usd": 19.3374,
       "sources": [
         "Codex"
       ]
@@ -138,11 +138,11 @@
     },
     {
       "name": "unknown",
-      "tokens": 11540351,
-      "input": 5468411,
-      "output": 174067,
-      "cache": 5897873,
-      "cost_usd": 9.9505,
+      "tokens": 12777564,
+      "input": 5479931,
+      "output": 199288,
+      "cache": 7098345,
+      "cost_usd": 10.2469,
       "sources": [
         "Antigravity"
       ]
@@ -406,8 +406,8 @@
       "cost_usd": 74.4391
     },
     "2026-12-30": {
-      "tokens": 147818561,
-      "cost_usd": 69.4327
+      "tokens": 263410241,
+      "cost_usd": 91.6674
     }
   }
 }
