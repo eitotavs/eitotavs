@@ -112,12 +112,12 @@
     <text x="236" y="368" class="mono" font-size="10.2" font-weight="600" fill="#56D38C">▲ 2.2× vs 7d</text>
 
     <text x="444" y="320" class="mono" font-size="10" font-weight="600" letter-spacing="1.8" fill="#C9B071">7D COMMITS</text>
-    <text x="444" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#F4EFE2">32</text>
-    <text x="444" y="368" class="mono" font-size="10.2" font-weight="600" fill="#56D38C">▲ 3.0× méd.</text>
+    <text x="444" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#F4EFE2">33</text>
+    <text x="444" y="368" class="mono" font-size="10.2" font-weight="600" fill="#56D38C">▲ 3.1× méd.</text>
 
     <text x="652" y="320" class="mono" font-size="10" font-weight="600" letter-spacing="1.8" fill="#C9B071">HOJE</text>
-    <text x="652" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#F4EFE2">1</text>
-    <text x="652" y="368" class="mono" font-size="10.2" font-weight="600" fill="#E57878">▼ 78% vs 7d</text>
+    <text x="652" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#F4EFE2">2</text>
+    <text x="652" y="368" class="mono" font-size="10.2" font-weight="600" fill="#E57878">▼ 58% vs 7d</text>
   </g>
 
   <!-- GRÁFICO COMBINADO DOS ÚLTIMOS 7 DIAS (BARRAS DE COMMITS + CURVA DE TOKENS) -->
