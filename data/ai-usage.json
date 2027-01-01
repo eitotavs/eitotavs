@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-30T23:30:16-03:00",
+  "generated_at": "2026-12-31T23:30:16-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
     "Antigravity": {
-      "sessions": 244,
-      "files_scanned": 245
+      "sessions": 245,
+      "files_scanned": 246
     },
     "Codex": {
       "sessions": 365,
@@ -18,11 +18,11 @@
     }
   },
   "summary": {
-    "total_tokens": 2451864830,
-    "estimated_cost_usd": 790.93,
+    "total_tokens": 2452604876,
+    "estimated_cost_usd": 791.25,
     "models_count": 14,
     "raw_models_count": 20,
-    "active_days": 54
+    "active_days": 55
   },
   "models": [
     {
@@ -49,11 +49,11 @@
     },
     {
       "name": "gemini-helium",
-      "tokens": 372957818,
-      "input": 31543774,
-      "output": 3327644,
-      "cache": 338086400,
-      "cost_usd": 97.6295,
+      "tokens": 373697864,
+      "input": 31703955,
+      "output": 3332718,
+      "cache": 338661191,
+      "cost_usd": 97.9509,
       "sources": [
         "Antigravity"
       ]
@@ -408,6 +408,10 @@
     "2026-12-30": {
       "tokens": 263410241,
       "cost_usd": 91.6674
+    },
+    "2026-12-31": {
+      "tokens": 740046,
+      "cost_usd": 0.3214
     }
   }
 }
