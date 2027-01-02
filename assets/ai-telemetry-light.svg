@@ -111,12 +111,12 @@
     <text x="236" y="368" class="mono" font-size="10.2" font-weight="600" fill="#C23B3B">▼ 5% vs 7d</text>
 
     <text x="444" y="320" class="mono" font-size="10" font-weight="600" letter-spacing="1.8" fill="#7D6225">7D COMMITS</text>
-    <text x="444" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#13241C">28</text>
-    <text x="444" y="368" class="mono" font-size="10.2" font-weight="600" fill="#177E48">▲ 71% méd.</text>
+    <text x="444" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#13241C">29</text>
+    <text x="444" y="368" class="mono" font-size="10.2" font-weight="600" fill="#177E48">▲ 78% méd.</text>
 
     <text x="652" y="320" class="mono" font-size="10" font-weight="600" letter-spacing="1.8" fill="#7D6225">HOJE</text>
-    <text x="652" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#13241C">4</text>
-    <text x="652" y="368" class="mono" font-size="10.2" font-weight="600" fill="#576B62">● na média vs 7d</text>
+    <text x="652" y="351" class="sans" font-size="26" font-weight="700" letter-spacing="-0.4" fill="#13241C">5</text>
+    <text x="652" y="368" class="mono" font-size="10.2" font-weight="600" fill="#177E48">▲ 21% vs 7d</text>
   </g>
 
   <!-- GRÁFICO COMBINADO DOS ÚLTIMOS 7 DIAS (BARRAS DE COMMITS + CURVA DE TOKENS) -->
@@ -129,7 +129,7 @@
     <rect x="397.8" y="444.0" width="64.3" height="8.0" rx="3" fill="#D6E5DD" stroke="#9BC0AE" stroke-width="0.7" opacity="0.95" />
     <rect x="512.7" y="444.0" width="64.3" height="8.0" rx="3" fill="#D6E5DD" stroke="#9BC0AE" stroke-width="0.7" opacity="0.95" />
     <rect x="627.6" y="444.0" width="64.3" height="8.0" rx="3" fill="#D6E5DD" stroke="#9BC0AE" stroke-width="0.7" opacity="0.95" />
-    <rect x="742.4" y="438.2" width="64.3" height="13.8" rx="3" fill="#D6E5DD" stroke="#9BC0AE" stroke-width="0.7" opacity="0.95" />
+    <rect x="742.4" y="434.8" width="64.3" height="17.2" rx="3" fill="#D6E5DD" stroke="#9BC0AE" stroke-width="0.7" opacity="0.95" />
     <path d="M 85.4,424.9 C 104.6,428.3 162.0,446.0 200.3,445.3 C 238.6,444.6 276.9,426.9 315.1,420.5 C 353.4,414.1 391.7,402.6 430.0,407.0 C 468.3,411.4 506.6,440.4 544.9,446.9 C 583.1,450.0 621.4,448.1 659.7,445.7 C 698.0,443.3 755.4,434.9 774.6,432.7 L 774.6,452.0 L 85.4,452.0 Z" fill="url(#areaGrad)" />
     <path d="M 85.4,424.9 C 104.6,428.3 162.0,446.0 200.3,445.3 C 238.6,444.6 276.9,426.9 315.1,420.5 C 353.4,414.1 391.7,402.6 430.0,407.0 C 468.3,411.4 506.6,440.4 544.9,446.9 C 583.1,450.0 621.4,448.1 659.7,445.7 C 698.0,443.3 755.4,434.9 774.6,432.7" fill="none" stroke="#9B731B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
     <circle cx="85.4" cy="424.9" r="3.0" fill="#FCFBF7" stroke="#8B691B" stroke-width="1.5" />
