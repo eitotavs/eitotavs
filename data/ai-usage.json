@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T13:47:51-03:00",
+  "generated_at": "2027-01-01T23:30:17-03:00",
   "timezone": "America/Fortaleza",
   "timezone_offset_hours": -3,
   "sources": {
     "Antigravity": {
-      "sessions": 245,
-      "files_scanned": 246
+      "sessions": 246,
+      "files_scanned": 247
     },
     "Codex": {
-      "sessions": 365,
-      "files_scanned": 408
+      "sessions": 367,
+      "files_scanned": 410
     },
     "Copilot": {
       "sessions": 1,
@@ -18,11 +18,11 @@
     }
   },
   "summary": {
-    "total_tokens": 2452604876,
-    "estimated_cost_usd": 791.25,
+    "total_tokens": 2461214051,
+    "estimated_cost_usd": 793.09,
     "models_count": 14,
     "raw_models_count": 20,
-    "active_days": 55
+    "active_days": 56
   },
   "models": [
     {
@@ -49,22 +49,22 @@
     },
     {
       "name": "gemini-helium",
-      "tokens": 373697864,
-      "input": 31703955,
-      "output": 3332718,
-      "cache": 338661191,
-      "cost_usd": 97.9509,
+      "tokens": 373846913,
+      "input": 31720960,
+      "output": 3334410,
+      "cache": 338791543,
+      "cost_usd": 97.9989,
       "sources": [
         "Antigravity"
       ]
     },
     {
       "name": "gpt-6.2-sol",
-      "tokens": 356685760,
-      "input": 9722525,
-      "output": 1213726,
-      "cache": 345749509,
-      "cost_usd": 66.1573,
+      "tokens": 365126139,
+      "input": 9992304,
+      "output": 1254443,
+      "cache": 353879392,
+      "cost_usd": 67.917,
       "sources": [
         "Codex"
       ]
@@ -116,11 +116,11 @@
     },
     {
       "name": "codex-auto-review",
-      "tokens": 65676649,
-      "input": 6094513,
-      "output": 120219,
-      "cache": 59461917,
-      "cost_usd": 19.3374,
+      "tokens": 65696396,
+      "input": 6108110,
+      "output": 120353,
+      "cache": 59467933,
+      "cost_usd": 19.3665,
       "sources": [
         "Codex"
       ]
@@ -412,6 +412,10 @@
     "2026-12-31": {
       "tokens": 740046,
       "cost_usd": 0.3214
+    },
+    "2027-01-01": {
+      "tokens": 8609175,
+      "cost_usd": 1.8368
     }
   }
 }

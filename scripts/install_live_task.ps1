@@ -1,4 +1,4 @@
-# Instala a tarefa agendada silenciosa no Windows para enviar telemetria ao Cloudflare Worker a cada 2 minutos
+# Instala a tarefa agendada silenciosa no Windows para enviar telemetria ao Cloudflare Worker a cada 20 minutos
 # Uso: powershell -ExecutionPolicy Bypass -File scripts/install_live_task.ps1
 
 $ErrorActionPreference = "Stop"
@@ -19,10 +19,10 @@ $Action = New-ScheduledTaskAction `
     -Argument "`"$ScriptPath`" --cloudflare" `
     -WorkingDirectory $RepoRoot
 
-# Dispara a cada 2 minutos indefinidamente (e ao fazer logon)
+# Dispara a cada 20 minutos indefinidamente (e ao fazer logon)
 $TriggerLogon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $TriggerRepeat = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
-    -RepetitionInterval (New-TimeSpan -Minutes 2)
+    -RepetitionInterval (New-TimeSpan -Minutes 20)
 
 $Settings = New-ScheduledTaskSettingsSet `
     -AllowStartIfOnBatteries `
@@ -40,10 +40,10 @@ Register-ScheduledTask `
     -Trigger @($TriggerLogon, $TriggerRepeat) `
     -Settings $Settings `
     -Principal $Principal `
-    -Description "Envia telemetria de IA (JSON + SVGs dark/light) para o Cloudflare Worker a cada 2 min quando houver mudanca." `
+    -Description "Envia telemetria de IA (JSON + SVGs dark/light) para o Cloudflare Worker a cada 20 min quando houver mudanca." `
     -Force | Out-Null
 
 Write-Host "[OK] Tarefa '$TaskName' instalada com sucesso!"
 Write-Host "     Executavel: $PywCmd"
-Write-Host "     Frequencia: a cada 2 minutos (silencioso, so envia quando houver tokens novos)"
+Write-Host "     Frequencia: a cada 20 minutos (silencioso, so envia quando houver tokens novos)"
 Write-Host "     Log local:  $(Join-Path $RepoRoot 'scripts\.live.log')"
